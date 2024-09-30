@@ -1,0 +1,75 @@
+import React from 'react';
+import Navigation, { type Page } from './components/Navigation';
+import KeyboardShortcutsModal from './components/KeyboardShortcutsModal';
+import HomePage from './pages/HomePage';
+import ComparisonLab from './pages/ComparisonLab';
+import DeepDivePage from './pages/DeepDivePage';
+import BoundaryPlayground from './pages/BoundaryPlayground';
+import LossLandscape from './pages/LossLandscape';
+import QuizPage from './pages/QuizPage';
+import ResourcesPage from './pages/ResourcesPage';
+import AugmentationPage from './pages/AugmentationPage';
+import OptimizerPage from './pages/OptimizerPage';
+import TutorialPage from './pages/TutorialPage';
+import ChallengePage from './pages/ChallengePage';
+import { useKeyboardShortcuts } from './hooks/useKeyboard';
+import { useProgress } from './hooks/useProgress';
+
+export default function App() {
+  const [page, setPage] = React.useState<Page>('home');
+  const [showShortcuts, setShowShortcuts] = React.useState(false);
+  const { visitPage } = useProgress();
+
+  const navigate = React.useCallback((p: Page) => {
+    setPage(p);
+    visitPage(p);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [visitPage]);
+
+  // Keyboard shortcuts
+  useKeyboardShortcuts([
+    { key: 'h', description: 'Home', action: () => navigate('home') },
+    { key: 'c', description: 'Comparison', action: () => navigate('comparison') },
+    { key: 'd', description: 'Deep Dive', action: () => navigate('deepdive') },
+    { key: 'b', description: 'Boundary', action: () => navigate('boundary') },
+    { key: 'l', description: 'Landscape', action: () => navigate('landscape') },
+    { key: 'q', description: 'Quiz', action: () => navigate('quiz') },
+    { key: 'r', description: 'Resources', action: () => navigate('resources') },
+    { key: 'a', description: 'Augmentation', action: () => navigate('augmentation') },
+    { key: 'o', description: 'Optimizer', action: () => navigate('optimizer') },
+    { key: 't', description: 'Tutorial', action: () => navigate('tutorial') },
+    { key: 'g', description: 'Challenge', action: () => navigate('challenge') },
+    { key: '?', shift: true, description: 'Show shortcuts', action: () => setShowShortcuts(true) },
+    { key: 'Escape', description: 'Close modal', action: () => setShowShortcuts(false) },
+  ]);
+
+  return (
+    <div className="min-h-screen bg-dark-900 text-white">
+      <Navigation current={page} onChange={navigate} />
+      
+      {page === 'home' && <HomePage onNavigate={navigate} />}
+      {page === 'comparison' && <ComparisonLab />}
+      {page === 'deepdive' && <DeepDivePage />}
+      {page === 'boundary' && <BoundaryPlayground />}
+      {page === 'landscape' && <LossLandscape />}
+      {page === 'quiz' && <QuizPage />}
+      {page === 'resources' && <ResourcesPage />}
+      {page === 'augmentation' && <AugmentationPage />}
+      {page === 'optimizer' && <OptimizerPage />}
+      {page === 'tutorial' && <TutorialPage onNavigate={navigate} />}
+      {page === 'challenge' && <ChallengePage />}
+
+      <KeyboardShortcutsModal isOpen={showShortcuts} onClose={() => setShowShortcuts(false)} />
+
+      {/* Keyboard shortcut hint */}
+      <div className="fixed bottom-4 right-4 z-40">
+        <button
+          onClick={() => setShowShortcuts(true)}
+          className="px-3 py-1.5 glass-card rounded-lg text-xs text-dark-300 hover:text-white transition-colors"
+        >
+          Press <kbd className="px-1 py-0.5 bg-dark-600 rounded text-[10px] font-mono mx-1">?</kbd> for shortcuts
+        </button>
+      </div>
+    </div>
+  );
+}
