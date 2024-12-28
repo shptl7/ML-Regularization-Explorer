@@ -6,6 +6,8 @@
 
 **🔗 Live demo: [shptl7.github.io/ML-Regularization-Explorer](https://shptl7.github.io/ML-Regularization-Explorer/)**
 
+[![CI](https://github.com/shptl7/ML-Regularization-Explorer/actions/workflows/ci.yml/badge.svg)](https://github.com/shptl7/ML-Regularization-Explorer/actions/workflows/ci.yml)
+
 Runs entirely in your browser — no backend, no TensorFlow, no data leaves the page. Or run it locally (see [Getting started](#getting-started)); the whole app builds to a single self-contained HTML file.
 
 ---
@@ -98,6 +100,14 @@ Regularization is usually taught as equations. This tool lets you *see* it: pick
 
 </details>
 
+<details>
+<summary><b>Full workspace views</b> — Boundary Playground & 3D Loss Landscape (click to expand)</summary>
+
+![Decision Boundary Playground](docs/media/boundary.png)
+![3D Loss Landscape](docs/media/landscape.png)
+
+</details>
+
 ## Regularization techniques
 
 | Technique | Category | Effect | PyTorch analog |
@@ -143,6 +153,9 @@ npm run dev
 
 # type-check + production build (outputs a single dist/index.html)
 npm run build
+
+# run the engine unit tests (Vitest)
+npm test
 
 # preview the production build
 npm run preview

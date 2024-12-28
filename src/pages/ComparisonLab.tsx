@@ -14,14 +14,15 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 
 type DatasetChoice = DatasetName | 'custom';
 
+// Earthy, map-like data palette (accent orange is reserved for the primary action)
 const REG_OPTIONS: { id: RegType; name: string; color: string; colorHex: string }[] = [
-  { id: 'none', name: 'No Regularization', color: 'orange', colorHex: '#f97316' },
-  { id: 'l1', name: 'L1 (Lasso)', color: 'green', colorHex: '#22c55e' },
-  { id: 'l2', name: 'L2 (Ridge)', color: 'blue', colorHex: '#3b82f6' },
-  { id: 'elasticnet', name: 'Elastic Net', color: 'cyan', colorHex: '#06b6d4' },
-  { id: 'dropout', name: 'Dropout', color: 'purple', colorHex: '#a855f7' },
-  { id: 'weight_decay', name: 'Weight Decay', color: 'yellow', colorHex: '#eab308' },
-  { id: 'early_stopping', name: 'Early Stopping', color: 'red', colorHex: '#ef4444' },
+  { id: 'none', name: 'No Regularization', color: 'stone', colorHex: '#8c8578' },
+  { id: 'l1', name: 'L1 (Lasso)', color: 'green', colorHex: '#7a9b76' },
+  { id: 'l2', name: 'L2 (Ridge)', color: 'depth', colorHex: '#2e4057' },
+  { id: 'elasticnet', name: 'Elastic Net', color: 'teal', colorHex: '#5e7e86' },
+  { id: 'dropout', name: 'Dropout', color: 'terracotta', colorHex: '#c46a4a' },
+  { id: 'weight_decay', name: 'Weight Decay', color: 'sand', colorHex: '#b8a56b' },
+  { id: 'early_stopping', name: 'Early Stopping', color: 'umber', colorHex: '#6b4f42' },
 ];
 
 interface SlotConfig {
@@ -54,6 +55,8 @@ export default function ComparisonLab() {
 
   const [results, setResults] = React.useState<(TrainingResult & { predictions: number[][] })[] | null>(null);
   const [isTraining, setIsTraining] = React.useState(false);
+  const [liveEpoch, setLiveEpoch] = React.useState(0);
+  const runIdRef = React.useRef(0);
 
   // Generate data (or use the custom drawn dataset)
   const { trainData, valData } = React.useMemo(() => {
@@ -82,28 +85,58 @@ export default function ComparisonLab() {
       setResults(null);
       return;
     }
-    setIsTraining(true);
-    // Use setTimeout to allow UI to update
-    setTimeout(() => {
-      const activeSlots = slots.slice(0, numSlots);
-      const newResults = activeSlots.map((slot, i) => {
-        const config = {
-          learningRate: lr,
-          lambda: slot.lambda,
-          dropoutRate: slot.dropoutRate,
-          l1Ratio: slot.l1Ratio,
-          epochs,
-          hiddenLayers,
-          regType: slot.regType,
-          earlyStopping: slot.regType === 'early_stopping' ? { patience: 15 } : undefined,
-        };
-        const result = trainNetwork(trainData, valData, config, 42 + i);
+
+    const activeSlots = slots.slice(0, numSlots);
+    const configs = activeSlots.map(slot => ({
+      learningRate: lr,
+      lambda: slot.lambda,
+      dropoutRate: slot.dropoutRate,
+      l1Ratio: slot.l1Ratio,
+      epochs,
+      hiddenLayers,
+      regType: slot.regType,
+      earlyStopping: slot.regType === 'early_stopping' ? { patience: 15 } : undefined,
+    }));
+
+    // Train every model up to `ep` epochs and project its decision boundary
+    const computeAt = (ep: number) =>
+      activeSlots.map((_, i) => {
+        const result = trainNetwork(trainData, valData, { ...configs[i], epochs: ep }, 42 + i);
         const predictions = predictGrid(result.weights, [-1.8, 1.8], [-1.8, 1.8], 50);
         return { ...result, predictions };
       });
-      setResults(newResults);
+
+    const runId = ++runIdRef.current;
+    setIsTraining(true);
+
+    const reduceMotion = typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion || epochs <= 1) {
+      setResults(computeAt(epochs));
+      setLiveEpoch(epochs);
       setIsTraining(false);
-    }, 50);
+      return;
+    }
+
+    // Step through ~20 checkpoints so boundaries + curves visibly settle as training runs
+    const steps = Math.min(20, epochs);
+    const checkpoints: number[] = [];
+    for (let s = 1; s <= steps; s++) {
+      const ep = Math.max(1, Math.round((epochs * s) / steps));
+      if (checkpoints[checkpoints.length - 1] !== ep) checkpoints.push(ep);
+    }
+
+    let idx = 0;
+    const tick = () => {
+      if (runId !== runIdRef.current) return; // a newer run superseded this one
+      const ep = checkpoints[idx];
+      setResults(computeAt(ep));
+      setLiveEpoch(ep);
+      idx++;
+      if (idx < checkpoints.length) setTimeout(tick, 16);
+      else setIsTraining(false);
+    };
+    setTimeout(tick, 16);
   }, [slots, numSlots, trainData, valData, lr, epochs, hiddenLayers]);
 
   // Apply a preset from the gallery: update global controls + the first slot's technique
@@ -180,8 +213,15 @@ export default function ComparisonLab() {
     <div className="pt-16 min-h-screen px-4 pb-8">
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-6">
-          <h1 className="text-3xl font-bold text-white mb-2">Comparison Lab</h1>
+          <div className="caption mb-2">Side by Side</div>
+          <h1 className="text-3xl font-bold text-ink mb-2">Comparison Lab</h1>
           <p className="text-dark-200 text-sm">Compare regularization techniques side-by-side on the same dataset</p>
+          <div className="flex justify-center mt-3">
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-sm border border-line bg-card text-[11px] font-mono uppercase tracking-wide text-ink-soft">
+              <span className={`w-1.5 h-1.5 rounded-full ${isTraining ? 'bg-contour-green status-dot' : 'bg-ink-soft/50'}`} />
+              {isTraining ? `Training · epoch ${liveEpoch} / ${epochs}` : results ? `Mapped · ${epochs} epochs · ${numSlots} models` : 'Idle'}
+            </span>
+          </div>
         </div>
 
         {/* Controls Bar */}
@@ -197,7 +237,7 @@ export default function ComparisonLab() {
                     onClick={() => setDataset(key as DatasetName)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                       dataset === key
-                        ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
+                        ? 'bg-ink text-paper border border-ink'
                         : 'text-dark-200 hover:text-white hover:bg-white/5 border border-transparent'
                     }`}
                   >
@@ -208,7 +248,7 @@ export default function ComparisonLab() {
                   onClick={() => setDataset('custom')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1 ${
                     dataset === 'custom'
-                      ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
+                      ? 'bg-ink text-paper border border-ink'
                       : 'text-dark-200 hover:text-white hover:bg-white/5 border border-transparent'
                   }`}
                 >
@@ -240,7 +280,7 @@ export default function ComparisonLab() {
                   key={n}
                   onClick={() => setNumSlots(n)}
                   className={`w-7 h-7 rounded-lg text-xs font-bold transition-all ${
-                    numSlots === n ? 'bg-blue-500/20 text-blue-400' : 'text-dark-300 hover:text-white hover:bg-white/5'
+                    numSlots === n ? 'bg-ink text-paper' : 'text-dark-300 hover:text-ink hover:bg-line/60'
                   }`}
                 >
                   {n}
@@ -259,14 +299,15 @@ export default function ComparisonLab() {
             <button
               onClick={runTraining}
               disabled={isTraining}
-              className="flex items-center gap-2 px-5 py-2 bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg font-semibold text-sm text-white shadow-lg shadow-blue-500/20 hover:shadow-blue-500/40 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex items-center gap-2 px-5 py-2 bg-accent hover:bg-[#cf4c1f] rounded-sm font-semibold text-sm uppercase tracking-wide transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              style={{ color: '#fff' }}
             >
               {isTraining ? (
-                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                <div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
               ) : (
                 <Play size={16} />
               )}
-              {isTraining ? 'Training...' : 'Train All'}
+              {isTraining ? 'Training…' : 'Train All'}
             </button>
           </div>
 
@@ -302,7 +343,7 @@ export default function ComparisonLab() {
             <div className="flex flex-col items-center gap-3">
               <p className="text-xs text-dark-300 text-center max-w-md">
                 Draw your own dataset — pick a class, then click or drag on the canvas. Add at least a few points of
-                each class, then hit <span className="text-blue-400 font-medium">Train All</span>.
+                each class, then hit <span className="text-ink font-medium">Train All</span>.
               </p>
               <DrawableCanvas data={customData} onChange={setCustomData} width={360} height={360} />
             </div>
@@ -310,7 +351,7 @@ export default function ComparisonLab() {
         )}
 
         {/* Slot Configs + Results */}
-        <div className="grid gap-4 mb-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" style={{ gridTemplateColumns: `repeat(${Math.min(numSlots, 4)}, minmax(0, 1fr))` }}>
+        <div className="grid gap-4 mb-6" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))' }}>
           {slots.slice(0, numSlots).map((slot, idx) => {
             const regOpt = REG_OPTIONS.find(o => o.id === slot.regType)!;
             const result = results?.[idx];
@@ -475,12 +516,12 @@ export default function ComparisonLab() {
                 <div className="text-xs font-medium text-dark-200 mb-2">Training Loss</div>
                 <ResponsiveContainer width="100%" height={220}>
                   <LineChart data={lossChartData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                    <XAxis dataKey="epoch" tick={{ fontSize: 10, fill: '#8888a4' }} />
-                    <YAxis tick={{ fontSize: 10, fill: '#8888a4' }} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(46,64,87,0.10)" />
+                    <XAxis dataKey="epoch" tick={{ fontSize: 10, fill: '#5a554c' }} />
+                    <YAxis tick={{ fontSize: 10, fill: '#5a554c' }} />
                     <Tooltip
-                      contentStyle={{ backgroundColor: '#1a1a2e', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', fontSize: '11px' }}
-                      labelStyle={{ color: '#fff' }}
+                      contentStyle={{ backgroundColor: '#ffffff', border: '1px solid #e2dccf', borderRadius: '6px', fontSize: '11px', fontFamily: '"IBM Plex Mono", monospace' }}
+                      labelStyle={{ color: '#23201c' }}
                     />
                     {slots.slice(0, numSlots).map((slot, idx) => {
                       const opt = REG_OPTIONS.find(o => o.id === slot.regType)!;
@@ -505,12 +546,12 @@ export default function ComparisonLab() {
                 <div className="text-xs font-medium text-dark-200 mb-2">Validation Loss</div>
                 <ResponsiveContainer width="100%" height={220}>
                   <LineChart data={lossChartData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                    <XAxis dataKey="epoch" tick={{ fontSize: 10, fill: '#8888a4' }} />
-                    <YAxis tick={{ fontSize: 10, fill: '#8888a4' }} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(46,64,87,0.10)" />
+                    <XAxis dataKey="epoch" tick={{ fontSize: 10, fill: '#5a554c' }} />
+                    <YAxis tick={{ fontSize: 10, fill: '#5a554c' }} />
                     <Tooltip
-                      contentStyle={{ backgroundColor: '#1a1a2e', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', fontSize: '11px' }}
-                      labelStyle={{ color: '#fff' }}
+                      contentStyle={{ backgroundColor: '#ffffff', border: '1px solid #e2dccf', borderRadius: '6px', fontSize: '11px', fontFamily: '"IBM Plex Mono", monospace' }}
+                      labelStyle={{ color: '#23201c' }}
                     />
                     {slots.slice(0, numSlots).map((slot, idx) => {
                       const opt = REG_OPTIONS.find(o => o.id === slot.regType)!;

@@ -9,7 +9,7 @@ interface Props {
   bins?: number;
 }
 
-export default function WeightHistogram({ weights, title, color = '#3b82f6', width = 280, height = 140, bins = 30 }: Props) {
+export default function WeightHistogram({ weights, title, color = '#b8a56b', width = 280, height = 140, bins = 30 }: Props) {
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
 
   React.useEffect(() => {
@@ -23,7 +23,7 @@ export default function WeightHistogram({ weights, title, color = '#3b82f6', wid
     canvas.height = height * dpr;
     ctx.scale(dpr, dpr);
 
-    ctx.fillStyle = '#12121a';
+    ctx.fillStyle = '#f6f2ea';
     ctx.fillRect(0, 0, width, height);
 
     if (weights.length === 0) return;
@@ -46,23 +46,23 @@ export default function WeightHistogram({ weights, title, color = '#3b82f6', wid
     const maxCount = Math.max(1, ...counts);
     const barW = chartW / bins;
 
-    // Draw bars
+    // Draw bars (sandy contour fill with a darker cap)
     for (let i = 0; i < bins; i++) {
       const barH = (counts[i] / maxCount) * chartH;
       const x = padding.left + i * barW;
       const y = padding.top + chartH - barH;
 
-      ctx.fillStyle = color + '60';
+      ctx.fillStyle = color + '55';
       ctx.fillRect(x, y, barW - 1, barH);
 
-      // Top highlight
+      // Top cap
       ctx.fillStyle = color;
       ctx.fillRect(x, y, barW - 1, Math.min(2, barH));
     }
 
     // Draw zero line
     const zeroX = padding.left + ((0 - range[0]) / (range[1] - range[0])) * chartW;
-    ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+    ctx.strokeStyle = 'rgba(46,64,87,0.28)';
     ctx.lineWidth = 1;
     ctx.setLineDash([3, 3]);
     ctx.beginPath();
@@ -72,8 +72,8 @@ export default function WeightHistogram({ weights, title, color = '#3b82f6', wid
     ctx.setLineDash([]);
 
     // X-axis labels
-    ctx.fillStyle = 'rgba(255,255,255,0.3)';
-    ctx.font = '9px JetBrains Mono, monospace';
+    ctx.fillStyle = 'rgba(90,85,76,0.7)';
+    ctx.font = '9px "IBM Plex Mono", monospace';
     ctx.textAlign = 'center';
     ctx.fillText(range[0].toFixed(1), padding.left, height - 4);
     ctx.fillText('0', zeroX, height - 4);
@@ -84,8 +84,8 @@ export default function WeightHistogram({ weights, title, color = '#3b82f6', wid
     const std = Math.sqrt(weights.reduce((a, b) => a + (b - mean) ** 2, 0) / weights.length);
     const sparsity = weights.filter(w => Math.abs(w) < 0.01).length / weights.length;
 
-    ctx.fillStyle = 'rgba(255,255,255,0.4)';
-    ctx.font = '9px JetBrains Mono, monospace';
+    ctx.fillStyle = 'rgba(90,85,76,0.9)';
+    ctx.font = '9px "IBM Plex Mono", monospace';
     ctx.textAlign = 'right';
     ctx.fillText(`μ=${mean.toFixed(3)} σ=${std.toFixed(3)}`, width - padding.right, padding.top + 10);
     ctx.fillText(`sparsity=${(sparsity * 100).toFixed(0)}%`, width - padding.right, padding.top + 22);
@@ -94,11 +94,11 @@ export default function WeightHistogram({ weights, title, color = '#3b82f6', wid
 
   return (
     <div>
-      {title && <div className="text-xs font-medium text-dark-200 mb-1 text-center">{title}</div>}
+      {title && <div className="caption mb-1 text-center">{title}</div>}
       <canvas
         ref={canvasRef}
         style={{ width: `${width}px`, height: `${height}px`, maxWidth: '100%' }}
-        className="rounded-lg border border-white/5"
+        className="rounded-md border border-line"
       />
     </div>
   );

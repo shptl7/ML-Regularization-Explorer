@@ -8,42 +8,42 @@ const CHEATSHEET = [
     formula: 'L + λΣ|wᵢ|',
     effect: 'Sparse weights (feature selection)',
     strength: 'λ = 0.001–0.1 typical',
-    color: '#22c55e',
+    color: '#7a9b76',
   },
   {
     technique: 'L2 (Ridge)',
     formula: 'L + λΣwᵢ²',
     effect: 'Small, distributed weights',
     strength: 'λ = 0.001–0.1 typical',
-    color: '#3b82f6',
+    color: '#2e4057',
   },
   {
     technique: 'Elastic Net',
     formula: 'L + λ(α|w| + (1-α)w²)',
     effect: 'Sparse + stable groups',
     strength: 'α ∈ [0,1], λ varies',
-    color: '#06b6d4',
+    color: '#5e7e86',
   },
   {
     technique: 'Dropout',
     formula: 'hᵢ = mᵢ · f(x)',
     effect: 'Prevents co-adaptation',
     strength: 'p = 0.1–0.5 typical',
-    color: '#a855f7',
+    color: '#c46a4a',
   },
   {
     technique: 'Weight Decay',
     formula: 'w ← w(1-ηλ) - η∇L',
     effect: 'Direct weight shrinkage',
     strength: 'λ = 1e-4 to 1e-2',
-    color: '#eab308',
+    color: '#b8a56b',
   },
   {
     technique: 'Early Stopping',
     formula: 'Stop if val_loss ↑',
     effect: 'Limits effective model capacity',
     strength: 'patience = 5–50 epochs',
-    color: '#ef4444',
+    color: '#6b4f42',
   },
 ];
 
@@ -96,9 +96,10 @@ export default function ResourcesPage() {
     <div className="pt-16 min-h-screen px-4 pb-8">
       <div className="max-w-5xl mx-auto">
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-white mb-2">
+          <div className="caption mb-2">Reference</div>
+          <h1 className="text-3xl font-bold text-ink mb-2">
             <BookOpen className="inline mr-2" size={28} />
-            Resources & Cheat Sheets
+            Resources &amp; Cheat Sheets
           </h1>
           <p className="text-dark-200 text-sm">Quick reference guides and practical advice for regularization</p>
         </div>
@@ -151,7 +152,7 @@ export default function ResourcesPage() {
                 <div className="text-sm font-semibold text-white mb-2">{item.scenario}</div>
                 <div className="flex items-center gap-2 mb-1">
                   <span className="text-xs text-dark-300">Recommended:</span>
-                  <span className="text-xs font-bold text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded">{item.recommended}</span>
+                  <span className="text-xs font-bold text-ink bg-ink/5 px-2 py-0.5 rounded">{item.recommended}</span>
                 </div>
                 <p className="text-xs text-dark-200">{item.reason}</p>
               </div>
@@ -162,20 +163,20 @@ export default function ResourcesPage() {
         {/* Common Mistakes */}
         <section className="mb-8">
           <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
-            <AlertTriangle size={20} className="text-yellow-400" /> Common Mistakes
+            <AlertTriangle size={20} className="text-[#c46a4a]" /> Common Mistakes
           </h2>
           <div className="space-y-3">
             {COMMON_MISTAKES.map((item, i) => (
               <div key={i} className="glass-card rounded-xl p-4">
                 <div className="flex items-start gap-3">
                   <div className="w-8 h-8 rounded-lg bg-red-500/10 flex items-center justify-center shrink-0 mt-0.5">
-                    <AlertTriangle size={16} className="text-red-400" />
+                    <AlertTriangle size={16} className="text-[#c46a4a]" />
                   </div>
                   <div className="flex-1">
                     <h3 className="text-sm font-bold text-white mb-1">{item.mistake}</h3>
                     <p className="text-xs text-dark-200 mb-2">{item.why}</p>
                     <div className="flex items-start gap-2 bg-green-500/5 rounded-lg p-2">
-                      <span className="text-green-400 text-xs font-bold shrink-0">Fix:</span>
+                      <span className="text-[#7a9b76] text-xs font-bold shrink-0">Fix:</span>
                       <span className="text-xs text-dark-100">{item.fix}</span>
                     </div>
                   </div>
@@ -250,10 +251,10 @@ export default function ResourcesPage() {
             ].map((item, i) => (
               <div key={i} className="glass-card rounded-xl p-4 hover:bg-white/3 transition-colors">
                 <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center shrink-0">
-                    {item.type === 'Paper' ? <FileText size={14} className="text-blue-400" /> :
+                  <div className="w-8 h-8 rounded-lg bg-ink/5 flex items-center justify-center shrink-0">
+                    {item.type === 'Paper' ? <FileText size={14} className="text-ink" /> :
                      item.type === 'Book' ? <BookOpen size={14} className="text-purple-400" /> :
-                     item.type === 'Course' ? <Video size={14} className="text-green-400" /> :
+                     item.type === 'Course' ? <Video size={14} className="text-[#7a9b76]" /> :
                      <ExternalLink size={14} className="text-cyan-400" />}
                   </div>
                   <div>
@@ -273,9 +274,9 @@ export default function ResourcesPage() {
 
 function FormulaBlock({ name, formula, desc }: { name: string; formula: string; desc: string }) {
   return (
-    <div className="border-l-2 border-blue-500/30 pl-4">
+    <div className="border-l-2 border-ink/25 pl-4">
       <div className="text-sm font-bold text-white">{name}</div>
-      <div className="font-mono text-sm text-blue-400 bg-dark-800/50 rounded px-3 py-2 my-1 inline-block">{formula}</div>
+      <div className="font-mono text-sm text-ink bg-dark-800/50 rounded px-3 py-2 my-1 inline-block">{formula}</div>
       <div className="text-xs text-dark-200">{desc}</div>
     </div>
   );

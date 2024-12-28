@@ -62,7 +62,7 @@ export default function ExportButton({ canvasRef, data, filename = 'export' }: P
                 onClick={exportPNG}
                 className="flex items-center gap-2 w-full px-3 py-2 rounded-lg text-xs text-dark-100 hover:bg-white/5 transition-colors"
               >
-                <Image size={14} className="text-blue-400" />
+                <Image size={14} className="text-ink" />
                 Save as PNG
               </button>
             )}

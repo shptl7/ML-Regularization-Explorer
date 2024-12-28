@@ -40,31 +40,33 @@ export default function GradientFlowChart({ gradientNorms, height = 200 }: Props
 
       <ResponsiveContainer width="100%" height={height}>
         <LineChart data={data}>
-          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-          <XAxis 
-            dataKey="epoch" 
-            tick={{ fontSize: 10, fill: '#8888a4' }}
-            label={{ value: 'Epoch', position: 'bottom', fontSize: 10, fill: '#8888a4' }}
+          <CartesianGrid strokeDasharray="3 3" stroke="rgba(46,64,87,0.10)" />
+          <XAxis
+            dataKey="epoch"
+            tick={{ fontSize: 10, fill: '#5a554c' }}
+            label={{ value: 'Epoch', position: 'bottom', fontSize: 10, fill: '#5a554c' }}
           />
-          <YAxis 
-            tick={{ fontSize: 10, fill: '#8888a4' }}
+          <YAxis
+            tick={{ fontSize: 10, fill: '#5a554c' }}
             tickFormatter={(v) => v.toFixed(2)}
-            label={{ value: '‖∇‖', angle: -90, position: 'insideLeft', fontSize: 10, fill: '#8888a4' }}
+            label={{ value: '‖∇‖', angle: -90, position: 'insideLeft', fontSize: 10, fill: '#5a554c' }}
           />
           <Tooltip
-            contentStyle={{ 
-              backgroundColor: '#1a1a2e', 
-              border: '1px solid rgba(255,255,255,0.1)', 
-              borderRadius: '8px', 
-              fontSize: '11px' 
+            contentStyle={{
+              backgroundColor: '#ffffff',
+              border: '1px solid #e2dccf',
+              borderRadius: '6px',
+              fontSize: '11px',
+              color: '#23201c',
+              fontFamily: '"IBM Plex Mono", monospace',
             }}
             formatter={(value) => [Number(value).toFixed(4), 'Gradient Norm']}
           />
-          <Line 
-            type="monotone" 
-            dataKey="gradient" 
-            stroke="#a855f7" 
-            strokeWidth={2} 
+          <Line
+            type="monotone"
+            dataKey="gradient"
+            stroke="#2e4057"
+            strokeWidth={2}
             dot={false}
             name="Gradient Norm"
           />

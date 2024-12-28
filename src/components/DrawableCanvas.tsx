@@ -94,11 +94,11 @@ export default function DrawableCanvas({
     ctx.scale(dpr, dpr);
 
     // Background
-    ctx.fillStyle = '#12121a';
+    ctx.fillStyle = '#f6f2ea';
     ctx.fillRect(0, 0, width, height);
 
     // Grid
-    ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+    ctx.strokeStyle = 'rgba(35,32,28,0.04)';
     ctx.lineWidth = 0.5;
     for (let i = 0; i <= 10; i++) {
       const x = (i / 10) * width;
@@ -108,7 +108,7 @@ export default function DrawableCanvas({
     }
 
     // Axes
-    ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+    ctx.strokeStyle = 'rgba(35,32,28,0.1)';
     ctx.lineWidth = 1;
     const origin = dataToCanvas(0, 0);
     ctx.beginPath(); ctx.moveTo(0, origin.y); ctx.lineTo(width, origin.y); ctx.stroke();
@@ -121,11 +121,11 @@ export default function DrawableCanvas({
       ctx.arc(x, y, 6, 0, Math.PI * 2);
       
       if (point.label === 0) {
-        ctx.fillStyle = '#3b82f6';
-        ctx.strokeStyle = '#1e40af';
+        ctx.fillStyle = '#7a9b76';
+        ctx.strokeStyle = '#55704f';
       } else {
-        ctx.fillStyle = '#f97316';
-        ctx.strokeStyle = '#c2410c';
+        ctx.fillStyle = '#c46a4a';
+        ctx.strokeStyle = '#8f4a30';
       }
       ctx.lineWidth = 2;
       ctx.fill();
@@ -133,7 +133,7 @@ export default function DrawableCanvas({
     }
 
     // Instructions
-    ctx.fillStyle = 'rgba(255,255,255,0.3)';
+    ctx.fillStyle = 'rgba(35,32,28,0.3)';
     ctx.font = '11px Inter, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('Click or drag to add points', width / 2, height - 10);
@@ -149,19 +149,19 @@ export default function DrawableCanvas({
           <button
             onClick={() => setCurrentClass(0)}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-              currentClass === 0 ? 'bg-blue-500/20 text-blue-400 ring-1 ring-blue-500/30' : 'text-dark-300 hover:text-white'
+              currentClass === 0 ? 'bg-ink/10 text-ink ring-1 ring-ink/20' : 'text-dark-300 hover:text-white'
             }`}
           >
-            <Circle size={10} fill={currentClass === 0 ? '#3b82f6' : 'transparent'} />
+            <Circle size={10} fill={currentClass === 0 ? '#7a9b76' : 'transparent'} />
             Class 0
           </button>
           <button
             onClick={() => setCurrentClass(1)}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-              currentClass === 1 ? 'bg-orange-500/20 text-orange-400 ring-1 ring-orange-500/30' : 'text-dark-300 hover:text-white'
+              currentClass === 1 ? 'bg-[#c46a4a]/20 text-orange-400 ring-1 ring-orange-500/30' : 'text-dark-300 hover:text-white'
             }`}
           >
-            <Circle size={10} fill={currentClass === 1 ? '#f97316' : 'transparent'} />
+            <Circle size={10} fill={currentClass === 1 ? '#c46a4a' : 'transparent'} />
             Class 1
           </button>
         </div>
@@ -201,10 +201,10 @@ export default function DrawableCanvas({
       {/* Legend */}
       <div className="flex items-center justify-center gap-6 text-xs text-dark-300">
         <span className="flex items-center gap-1.5">
-          <span className="w-3 h-3 rounded-full bg-blue-500" /> Class 0
+          <span className="w-3 h-3 rounded-full bg-[#7a9b76]" /> Class 0
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="w-3 h-3 rounded-full bg-orange-500" /> Class 1
+          <span className="w-3 h-3 rounded-full bg-[#c46a4a]" /> Class 1
         </span>
       </div>
     </div>

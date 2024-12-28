@@ -172,7 +172,7 @@ export default function PresetGallery({ onSelect, currentConfig }: Props) {
         {currentConfig && (
           <button
             onClick={handleSaveCurrent}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-500/20 text-blue-400 hover:bg-blue-500/30 transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-ink/10 text-ink hover:bg-ink/15 transition-colors"
           >
             {copied === 'current' ? <Check size={12} /> : <Copy size={12} />}
             {copied === 'current' ? 'Copied!' : 'Share Current'}
@@ -198,7 +198,7 @@ export default function PresetGallery({ onSelect, currentConfig }: Props) {
             <div className="flex items-start justify-between">
               <div className="flex-1">
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-semibold text-white group-hover:text-blue-400 transition-colors">
+                  <span className="text-sm font-semibold text-white group-hover:text-ink transition-colors">
                     {preset.name}
                   </span>
                   {preset.id.includes('demo') && (

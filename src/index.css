@@ -2,116 +2,315 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ============================================================
+   Editorial Topographic — design tokens
+   A cartographic atlas meets a Swiss poster.
+   ============================================================ */
 :root {
-  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-  --color-dark-900: #0a0a0f;
-  --color-dark-800: #12121a;
-  --color-dark-700: #1a1a2e;
-  --color-dark-600: #22223a;
-  --color-dark-500: #2a2a44;
-  --color-dark-400: #3a3a55;
-  --color-dark-300: #5a5a77;
-  --color-dark-200: #8888a4;
-  --color-dark-100: #b0b0c8;
-  --color-accent-blue: #3b82f6;
-  --color-accent-green: #22c55e;
-  --color-accent-purple: #a855f7;
-  --color-accent-orange: #f97316;
-  --color-accent-red: #ef4444;
-  --color-accent-cyan: #06b6d4;
-  --color-accent-yellow: #eab308;
-  --color-accent-pink: #ec4899;
+  --paper: #f6f2ea; /* warm cream "map paper" */
+  --card: #ffffff;
+  --ink: #23201c; /* near-black primary text */
+  --ink-soft: #5a554c; /* secondary text */
+  --line: #e2dccf; /* hairline borders / dividers */
+  --contour-green: #7a9b76; /* valley / class A */
+  --contour-sand: #b8a56b; /* sandy contour / class B */
+  --ridge-terracotta: #c46a4a; /* ridge / class C / boundary */
+  --depth-ink: #2e4057; /* loss-surface depth shading */
+  --accent: #e65a2a; /* Swiss signal orange — primary action only */
+  --accent-dark: #cf4c1f;
+  --grid: rgba(46, 64, 87, 0.1); /* graticule grid on charts */
+
+  --font-display: 'Fraunces', ui-serif, Georgia, serif;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background-color: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+    /* faint graticule on the page itself, like map paper */
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 48px 48px;
+    background-position: -1px -1px;
+  }
+
+  /* Editorial serif for all headings — cascades to every page's h1–h4 */
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
+    color: var(--ink);
+  }
+
+  ::selection {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  /* Consistent, on-brand keyboard focus ring across all interactive elements */
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [role='switch']:focus-visible,
+  [role='button']:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+
+/* ============================================================
+   Scrollbars — quiet, on paper
+   ============================================================ */
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--color-dark-500) transparent;
+  scrollbar-color: var(--line) transparent;
 }
-
-body {
-  background-color: var(--color-dark-900);
-  color: #e2e2ee;
-  font-family: var(--font-sans);
-  overflow-x: hidden;
-}
-
 ::-webkit-scrollbar {
-  width: 6px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--color-dark-500);
+  background: var(--line);
   border-radius: 999px;
 }
+::-webkit-scrollbar-thumb:hover {
+  background: #d3caB6;
+}
 
+/* ============================================================
+   Cards / panels — white on cream, hairline borders, no glass
+   (`.glass-card` name kept so every existing panel retheme's for free)
+   ============================================================ */
 .glass-card {
-  background: rgba(26, 26, 46, 0.6);
-  backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: 0 1px 2px rgba(35, 32, 28, 0.03);
 }
 
 .glass-card-light {
-  background: rgba(26, 26, 46, 0.3);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.04);
+  background: #fbf9f4;
+  border: 1px solid var(--line);
+  border-radius: 6px;
 }
 
-.glow-blue { box-shadow: 0 0 20px rgba(59, 130, 246, 0.15); }
-.glow-green { box-shadow: 0 0 20px rgba(34, 197, 94, 0.15); }
-.glow-purple { box-shadow: 0 0 20px rgba(168, 85, 247, 0.15); }
-.glow-orange { box-shadow: 0 0 20px rgba(249, 115, 22, 0.15); }
+/* neon glows removed — flat editorial surfaces */
+.glow-blue,
+.glow-green,
+.glow-purple,
+.glow-orange {
+  box-shadow: none;
+}
 
+/* Brand / display text — was a neon gradient, now editorial ink serif */
 .gradient-text {
-  background: linear-gradient(135deg, #3b82f6, #a855f7, #ec4899);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  font-family: var(--font-display);
+  color: var(--ink);
+  background: none;
+  -webkit-text-fill-color: currentColor;
 }
 
+/* ============================================================
+   Signature Swiss caption — tiny uppercase letterspaced label
+   ============================================================ */
+.caption {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+/* ============================================================
+   Buttons
+   ============================================================ */
+.btn {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  padding: 8px 16px;
+  border-radius: 4px;
+  border: 1px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, transform 80ms ease;
+}
+.btn:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+.btn:active {
+  transform: translateY(1px);
+}
+.btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.btn-primary {
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+.btn-primary:hover {
+  background: var(--accent-dark);
+  border-color: var(--accent-dark);
+  color: #fff;
+}
+
+/* ============================================================
+   Sliders — thin contour track + square "survey marker" thumb
+   ============================================================ */
 .slider-custom {
   -webkit-appearance: none;
   appearance: none;
-  height: 4px;
-  border-radius: 999px;
-  background: var(--color-dark-500);
+  height: 3px;
+  border-radius: 0;
+  background: var(--line);
   outline: none;
 }
 .slider-custom::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #3b82f6;
+  width: 14px;
+  height: 14px;
+  border-radius: 2px;
+  /* ink square with a centered accent survey dot */
+  background: radial-gradient(circle at center, var(--accent) 0 2.5px, var(--ink) 2.6px);
   cursor: pointer;
-  border: 2px solid #1a1a2e;
-  box-shadow: 0 0 8px rgba(59, 130, 246, 0.4);
+  border: 2px solid var(--card);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.slider-custom::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 2px;
+  background: radial-gradient(circle at center, var(--accent) 0 2.5px, var(--ink) 2.6px);
+  cursor: pointer;
+  border: 2px solid var(--card);
+  box-shadow: 0 0 0 1px var(--ink);
 }
 
-.canvas-grid {
-  background-image: 
-    linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+/* ============================================================
+   Swiss line switch (for role="switch" toggles)
+   ============================================================ */
+.swiss-switch {
+  position: relative;
+  width: 34px;
+  height: 16px;
+  flex: none;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+.swiss-switch::before {
+  content: '';
+  position: absolute;
+  top: 7px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--line);
+}
+.swiss-switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 0;
+  width: 12px;
+  height: 12px;
+  background: var(--ink);
+  transition: left 150ms ease, background-color 150ms ease;
+}
+.swiss-switch[aria-checked='true']::after {
+  left: 22px;
+  background: var(--contour-green);
+}
+
+/* ============================================================
+   Topographic chart backdrop helper
+   ============================================================ */
+.map-grid {
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
   background-size: 20px 20px;
 }
 
+.canvas-grid {
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* thin topographic divider rule */
+.rule {
+  height: 1px;
+  background: var(--line);
+  border: none;
+}
+
+/* ============================================================
+   Motion — subtle and editorial; respects reduced-motion
+   ============================================================ */
 @keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(20px); }
+  from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
 }
 .animate-fade-in-up {
-  animation: fadeInUp 0.6s ease-out forwards;
+  animation: fadeInUp 0.5s ease-out forwards;
 }
 
 @keyframes pulse-glow {
-  0%, 100% { opacity: 0.4; }
+  0%, 100% { opacity: 0.35; }
   50% { opacity: 1; }
 }
 .animate-pulse-glow {
   animation: pulse-glow 2s ease-in-out infinite;
 }
 
-.katex { font-size: 0.95em !important; }
+/* live status dot that breathes while training */
+@keyframes status-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+.status-dot {
+  animation: status-blink 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+.katex {
+  font-size: 0.95em !important;
+}

@@ -64,7 +64,7 @@ export default function ProgressDisplay({ isOpen, onClose }: Props) {
         {/* Stats */}
         <div className="grid grid-cols-3 gap-3 mb-6">
           <div className="bg-dark-700/50 rounded-xl p-3 text-center">
-            <Target size={16} className="text-blue-400 mx-auto mb-1" />
+            <Target size={16} className="text-ink mx-auto mb-1" />
             <div className="text-lg font-bold text-white">{progress.visitedPages.length}/11</div>
             <div className="text-[10px] text-dark-400">Pages Visited</div>
           </div>

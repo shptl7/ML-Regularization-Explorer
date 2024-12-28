@@ -48,7 +48,7 @@ export default function ArchitectureEditor({
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Layers size={16} className="text-blue-400" />
+          <Layers size={16} className="text-ink" />
           <span className="text-sm font-medium text-white">Network Architecture</span>
         </div>
         <span className="text-xs text-dark-300">{totalParams.toLocaleString()} params</span>
@@ -148,7 +148,7 @@ export default function ArchitectureEditor({
       {layers.length < maxLayers && (
         <button
           onClick={addLayer}
-          className="w-full py-2 rounded-lg border border-dashed border-white/10 hover:border-blue-500/30 text-dark-300 hover:text-blue-400 text-xs font-medium flex items-center justify-center gap-2 transition-colors"
+          className="w-full py-2 rounded-lg border border-dashed border-white/10 hover:border-ink/25 text-dark-300 hover:text-ink text-xs font-medium flex items-center justify-center gap-2 transition-colors"
         >
           <Plus size={14} />
           Add Hidden Layer

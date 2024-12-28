@@ -67,7 +67,8 @@ export default function AugmentationPage() {
     <div className="pt-16 min-h-screen px-4 pb-8">
       <div className="max-w-6xl mx-auto">
         <div className="text-center mb-6">
-          <h1 className="text-3xl font-bold text-white mb-2">Data Augmentation</h1>
+          <div className="caption mb-2">Implicit Regularization</div>
+          <h1 className="text-3xl font-bold text-ink mb-2">Data Augmentation</h1>
           <p className="text-dark-200 text-sm">See how augmentation improves generalization without explicit regularization</p>
         </div>
 
@@ -83,7 +84,6 @@ export default function AugmentationPage() {
                   : 'text-dark-200 hover:text-white hover:bg-white/5'
               }`}
             >
-              <span>{aug.icon}</span>
               {aug.name}
             </button>
           ))}
@@ -138,7 +138,7 @@ export default function AugmentationPage() {
             {/* Explanation */}
             <div className="glass-card rounded-xl p-4">
               <h3 className="text-sm font-bold text-white mb-2">
-                {AUG_TYPES.find(a => a.id === augType)?.icon} {AUG_TYPES.find(a => a.id === augType)?.name}
+                {AUG_TYPES.find(a => a.id === augType)?.name}
               </h3>
               <p className="text-xs text-dark-200 leading-relaxed">
                 {augType === 'none' && 'No augmentation applied. The model sees only the original training data, which can lead to overfitting on small datasets.'}
@@ -250,7 +250,7 @@ export default function AugmentationPage() {
               <div className="glass-card rounded-xl p-4">
                 <WeightHistogram
                   weights={getAllWeights(results.noAug.weights)}
-                  color="#f97316"
+                  color="#8c8578"
                   width={280}
                   height={100}
                   title="Weights — No Augmentation"
@@ -259,7 +259,7 @@ export default function AugmentationPage() {
               <div className="glass-card rounded-xl p-4">
                 <WeightHistogram
                   weights={getAllWeights(results.withAug.weights)}
-                  color="#22c55e"
+                  color="#7a9b76"
                   width={280}
                   height={100}
                   title="Weights — With Augmentation"

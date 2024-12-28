@@ -175,7 +175,7 @@ export default function QuizPage() {
           <div className="text-sm text-dark-300 mb-6">Score: {pct.toFixed(0)}%</div>
           <button
             onClick={restart}
-            className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-500 to-purple-600 rounded-xl font-semibold text-white mx-auto hover:scale-105 transition-transform"
+            className="flex items-center gap-2 px-6 py-3 bg-accent rounded-xl font-semibold text-white mx-auto hover:scale-105 transition-transform"
           >
             <RotateCcw size={18} /> Try Again
           </button>
@@ -188,7 +188,8 @@ export default function QuizPage() {
     <div className="pt-16 min-h-screen px-4 pb-8">
       <div className="max-w-3xl mx-auto">
         <div className="text-center mb-6">
-          <h1 className="text-3xl font-bold text-white mb-2">
+          <div className="caption mb-2">Assessment</div>
+          <h1 className="text-3xl font-bold text-ink mb-2">
             <Brain className="inline mr-2" size={28} />
             Regularization Quiz
           </h1>
@@ -203,7 +204,7 @@ export default function QuizPage() {
           </div>
           <div className="w-full h-2 bg-dark-600 rounded-full overflow-hidden">
             <div
-              className="h-full bg-gradient-to-r from-blue-500 to-purple-600 rounded-full transition-all duration-300"
+              className="h-full bg-accent rounded-full transition-all duration-300"
               style={{ width: `${((currentQ + (showExplanation ? 1 : 0)) / QUESTIONS.length) * 100}%` }}
             />
           </div>
@@ -257,7 +258,7 @@ export default function QuizPage() {
                 else if (isSelected && !isCorrect) style = 'border-red-500/50 bg-red-500/10';
                 else style = 'border-white/5 opacity-50';
               } else if (isSelected) {
-                style = 'border-blue-500/50 bg-blue-500/10';
+                style = 'border-blue-500/50 bg-ink/5';
               }
 
               return (
@@ -298,7 +299,7 @@ export default function QuizPage() {
 
               <button
                 onClick={nextQuestion}
-                className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-blue-500 to-purple-600 rounded-xl font-semibold text-sm text-white mt-4 mx-auto hover:scale-105 transition-transform"
+                className="flex items-center gap-2 px-5 py-2.5 bg-accent rounded-xl font-semibold text-sm text-white mt-4 mx-auto hover:scale-105 transition-transform"
               >
                 {currentQ < QUESTIONS.length - 1 ? (
                   <>Next Question <ArrowRight size={16} /></>

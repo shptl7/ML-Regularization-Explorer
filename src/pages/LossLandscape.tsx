@@ -4,10 +4,10 @@ import Slider from '../components/Slider';
 type SurfaceType = 'none' | 'l1' | 'l2' | 'elasticnet';
 
 const SURFACE_CONFIGS: { id: SurfaceType; name: string; color: string; desc: string }[] = [
-  { id: 'none', name: 'No Regularization', color: '#f97316', desc: 'Original loss surface with sharp minima' },
-  { id: 'l2', name: 'L2 (Ridge)', color: '#3b82f6', desc: 'Smoothed surface pushes weights toward origin' },
-  { id: 'l1', name: 'L1 (Lasso)', color: '#22c55e', desc: 'Diamond-shaped penalty creates axis-aligned valleys' },
-  { id: 'elasticnet', name: 'Elastic Net', color: '#06b6d4', desc: 'Rounded diamond combines both penalties' },
+  { id: 'none', name: 'No Regularization', color: '#c46a4a', desc: 'Original loss surface with sharp minima' },
+  { id: 'l2', name: 'L2 (Ridge)', color: '#2e4057', desc: 'Smoothed surface pushes weights toward origin' },
+  { id: 'l1', name: 'L1 (Lasso)', color: '#7a9b76', desc: 'Diamond-shaped penalty creates axis-aligned valleys' },
+  { id: 'elasticnet', name: 'Elastic Net', color: '#5e7e86', desc: 'Rounded diamond combines both penalties' },
 ];
 
 function computeSurface(type: SurfaceType, lambda: number, resolution: number): { heights: number[][]; min: number; max: number } {
@@ -98,7 +98,7 @@ export default function LossLandscape() {
     canvas.height = h * dpr;
     ctx.scale(dpr, dpr);
 
-    ctx.fillStyle = '#0a0a0f';
+    ctx.fillStyle = '#f6f2ea';
     ctx.fillRect(0, 0, w, h);
 
     const { heights, min, max } = surface;
@@ -191,18 +191,18 @@ export default function LossLandscape() {
     const xEnd = project(resolution, 0, 0);
     const yEnd = project(0, resolution, 0);
 
-    ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+    ctx.strokeStyle = 'rgba(35,32,28,0.15)';
     ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(origin[0], origin[1]); ctx.lineTo(xEnd[0], xEnd[1]); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(origin[0], origin[1]); ctx.lineTo(yEnd[0], yEnd[1]); ctx.stroke();
 
-    ctx.fillStyle = 'rgba(255,255,255,0.3)';
+    ctx.fillStyle = 'rgba(35,32,28,0.3)';
     ctx.font = '11px Inter, sans-serif';
     ctx.fillText('w₁', xEnd[0] + 5, xEnd[1]);
     ctx.fillText('w₂', yEnd[0] + 5, yEnd[1]);
 
     // Title
-    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.fillStyle = 'rgba(35,32,28,0.5)';
     ctx.font = '12px Inter, sans-serif';
     ctx.textAlign = 'left';
     ctx.fillText('Drag to rotate', 10, h - 10);
@@ -222,7 +222,7 @@ export default function LossLandscape() {
     canvas.height = h * dpr;
     ctx.scale(dpr, dpr);
 
-    ctx.fillStyle = '#12121a';
+    ctx.fillStyle = '#f6f2ea';
     ctx.fillRect(0, 0, w, h);
 
     const { heights, min, max } = surface;
@@ -236,14 +236,14 @@ export default function LossLandscape() {
     const cellW = w / resolution;
     const cellH = h / resolution;
 
-    // Heatmap
+    // Heatmap — terrain relief on cream: valleys are pale paper, ridges take the base color
     for (let yi = 0; yi < resolution; yi++) {
       for (let xi = 0; xi < resolution; xi++) {
-        const val = (heights[yi][xi] - min) / range;
-        const brightness = 1 - val;
-        const r = Math.round(r0 * brightness * 0.4);
-        const g = Math.round(g0 * brightness * 0.4);
-        const b = Math.round(b0 * brightness * 0.4);
+        const val = (heights[yi][xi] - min) / range; // 0 valley .. 1 ridge
+        const t = Math.pow(val, 0.85);
+        const r = Math.round(246 * (1 - t) + r0 * t);
+        const g = Math.round(242 * (1 - t) + g0 * t);
+        const b = Math.round(234 * (1 - t) + b0 * t);
         ctx.fillStyle = `rgb(${r},${g},${b})`;
         ctx.fillRect(xi * cellW, yi * cellH, cellW + 0.5, cellH + 0.5);
       }
@@ -273,7 +273,7 @@ export default function LossLandscape() {
 
     // Draw constraint region overlay
     if (surfaceType !== 'none') {
-      ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+      ctx.strokeStyle = 'rgba(35,32,28,0.4)';
       ctx.lineWidth = 2;
       ctx.setLineDash([4, 4]);
       const centerX = w / 2;
@@ -312,12 +312,12 @@ export default function LossLandscape() {
     }
 
     // Axes
-    ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+    ctx.strokeStyle = 'rgba(35,32,28,0.1)';
     ctx.lineWidth = 0.5;
     ctx.beginPath(); ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, h); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
 
-    ctx.fillStyle = 'rgba(255,255,255,0.3)';
+    ctx.fillStyle = 'rgba(35,32,28,0.3)';
     ctx.font = '10px Inter, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('w₁', w - 10, h / 2 - 5);
@@ -329,7 +329,8 @@ export default function LossLandscape() {
     <div className="pt-16 min-h-screen px-4 pb-8">
       <div className="max-w-6xl mx-auto">
         <div className="text-center mb-6">
-          <h1 className="text-3xl font-bold text-white mb-2">Loss Landscape</h1>
+          <div className="caption mb-2">Terrain</div>
+          <h1 className="text-3xl font-bold text-ink mb-2">Loss Landscape</h1>
           <p className="text-dark-200 text-sm">Visualize how regularization reshapes the loss surface geometry</p>
         </div>
 
@@ -391,10 +392,16 @@ export default function LossLandscape() {
               <Slider label="Rotation X" value={rotationX} min={-80} max={-5} step={1} onChange={setRotationX} format={v => `${v}°`} />
               <Slider label="Rotation Z" value={rotationZ} min={0} max={360} step={1} onChange={setRotationZ} format={v => `${v}°`} color="purple" />
 
-              <label className="flex items-center gap-2 text-xs text-dark-200 cursor-pointer">
-                <input type="checkbox" checked={showContour} onChange={e => setShowContour(e.target.checked)} className="rounded" />
-                Show contour plot
-              </label>
+              <div className="flex items-center justify-between gap-3">
+                <span className="caption">Show Contour Plot</span>
+                <button
+                  role="switch"
+                  aria-checked={showContour}
+                  aria-label="Show contour plot"
+                  onClick={() => setShowContour(v => !v)}
+                  className="swiss-switch"
+                />
+              </div>
             </div>
 
             {showContour && (

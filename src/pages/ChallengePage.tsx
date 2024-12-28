@@ -155,7 +155,7 @@ export default function ChallengePage() {
 
           <button
             onClick={restart}
-            className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-500 to-purple-600 rounded-xl font-semibold text-white mx-auto hover:scale-105 transition-transform"
+            className="flex items-center gap-2 px-6 py-3 bg-accent rounded-xl font-semibold text-white mx-auto hover:scale-105 transition-transform"
           >
             <RotateCcw size={18} />
             Play Again
@@ -171,8 +171,9 @@ export default function ChallengePage() {
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <div>
-            <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-              <Trophy className="text-yellow-400" size={24} />
+            <div className="caption mb-1">Field Test</div>
+            <h1 className="text-2xl font-bold text-ink flex items-center gap-2">
+              <Trophy className="text-ink-soft" size={24} />
               Challenge Mode
             </h1>
             <p className="text-sm text-dark-300">Identify the regularization technique used</p>
@@ -234,7 +235,7 @@ export default function ChallengePage() {
             <div className="glass-card rounded-xl p-4">
               <WeightHistogram
                 weights={weights}
-                color="#3b82f6"
+                color="#2e4057"
                 width={380}
                 height={100}
                 title="Weight Distribution"
@@ -261,7 +262,7 @@ export default function ChallengePage() {
                     else if (isSelected && !isCorrect) style = 'border-red-500/50 bg-red-500/10';
                     else style = 'border-white/5 opacity-50';
                   } else if (isSelected) {
-                    style = 'border-blue-500/50 bg-blue-500/10';
+                    style = 'border-blue-500/50 bg-ink/5';
                   }
 
                   return (
@@ -300,7 +301,7 @@ export default function ChallengePage() {
 
                   <button
                     onClick={nextRound}
-                    className="mt-4 w-full py-2.5 bg-gradient-to-r from-blue-500 to-purple-600 rounded-xl font-semibold text-white hover:shadow-lg hover:shadow-blue-500/20 transition-all"
+                    className="mt-4 w-full py-2.5 bg-accent rounded-xl font-semibold text-white hover:shadow-lg hover:shadow-blue-500/20 transition-all"
                   >
                     {round >= 10 ? 'See Results' : 'Next Round →'}
                   </button>
@@ -313,7 +314,7 @@ export default function ChallengePage() {
               <h4 className="text-xs font-bold text-dark-300 uppercase mb-2">Hints</h4>
               <ul className="text-xs text-dark-200 space-y-1">
                 <li>• <span className="text-green-400">L1</span>: Look for sparse weights (many near zero)</li>
-                <li>• <span className="text-blue-400">L2</span>: Weights clustered around zero but none exactly zero</li>
+                <li>• <span className="text-ink">L2</span>: Weights clustered around zero but none exactly zero</li>
                 <li>• <span className="text-orange-400">None</span>: Large weights, potentially complex boundary</li>
                 <li>• <span className="text-purple-400">Dropout</span>: Smoother boundaries, distributed weights</li>
                 <li>• <span className="text-red-400">Early Stop</span>: May look similar to light regularization</li>

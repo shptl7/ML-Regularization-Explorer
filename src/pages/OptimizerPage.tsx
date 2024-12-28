@@ -92,7 +92,8 @@ export default function OptimizerPage() {
     <div className="pt-16 min-h-screen px-4 pb-8">
       <div className="max-w-6xl mx-auto">
         <div className="text-center mb-6">
-          <h1 className="text-3xl font-bold text-white mb-2">Learning Rate Schedules</h1>
+          <div className="caption mb-2">Schedules</div>
+          <h1 className="text-3xl font-bold text-ink mb-2">Learning Rate Schedules</h1>
           <p className="text-dark-200 text-sm">Explore how learning rate scheduling affects training dynamics</p>
         </div>
 
@@ -104,7 +105,7 @@ export default function OptimizerPage() {
               onClick={() => setSchedulerType(s.id)}
               className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${
                 schedulerType === s.id
-                  ? 'glass-card text-white shadow-lg border-blue-500/30'
+                  ? 'glass-card text-white shadow-lg border-ink/25'
                   : 'text-dark-200 hover:text-white hover:bg-white/5'
               }`}
             >
@@ -189,17 +190,18 @@ export default function OptimizerPage() {
                 onChange={setTotalEpochs}
               />
 
-              <div className="h-px bg-white/5" />
+              <div className="h-px bg-line" />
 
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={useWeightDecay}
-                  onChange={e => setUseWeightDecay(e.target.checked)}
-                  className="rounded"
+              <div className="flex items-center justify-between gap-3">
+                <span className="caption">Enable Weight Decay</span>
+                <button
+                  role="switch"
+                  aria-checked={useWeightDecay}
+                  aria-label="Enable weight decay"
+                  onClick={() => setUseWeightDecay(v => !v)}
+                  className="swiss-switch"
                 />
-                <span className="text-xs text-dark-200">Enable Weight Decay</span>
-              </label>
+              </div>
 
               {useWeightDecay && (
                 <Slider
@@ -217,7 +219,7 @@ export default function OptimizerPage() {
               <button
                 onClick={runTraining}
                 disabled={isTraining}
-                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-blue-500 to-purple-600 rounded-xl font-semibold text-sm text-white shadow-lg hover:shadow-blue-500/30 transition-all disabled:opacity-50"
+                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-accent rounded-xl font-semibold text-sm text-white shadow-lg hover:shadow-blue-500/30 transition-all disabled:opacity-50"
               >
                 {isTraining ? (
                   <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -237,12 +239,12 @@ export default function OptimizerPage() {
                 {SCHEDULERS.find(s => s.id === schedulerType)?.desc}
               </p>
               {schedulerType === 'warmup_cosine' && (
-                <p className="text-xs text-blue-400 mt-2">
+                <p className="text-xs text-ink mt-2">
                   💡 Warmup helps stabilize training in the early stages when gradients can be unstable.
                 </p>
               )}
               {schedulerType === 'cyclic' && (
-                <p className="text-xs text-blue-400 mt-2">
+                <p className="text-xs text-ink mt-2">
                   💡 Cyclic LR can help escape local minima and find better solutions.
                 </p>
               )}
@@ -256,14 +258,14 @@ export default function OptimizerPage() {
               <div className="text-xs font-medium text-dark-200 mb-2">Learning Rate Schedule</div>
               <ResponsiveContainer width="100%" height={180}>
                 <LineChart data={lrChartData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                  <XAxis dataKey="epoch" tick={{ fontSize: 10, fill: '#8888a4' }} />
-                  <YAxis tick={{ fontSize: 10, fill: '#8888a4' }} tickFormatter={v => v.toFixed(3)} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(46,64,87,0.10)" />
+                  <XAxis dataKey="epoch" tick={{ fontSize: 10, fill: '#5a554c' }} />
+                  <YAxis tick={{ fontSize: 10, fill: '#5a554c' }} tickFormatter={v => v.toFixed(3)} />
                   <Tooltip
-                    contentStyle={{ backgroundColor: '#1a1a2e', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', fontSize: '11px' }}
+                    contentStyle={{ backgroundColor: '#ffffff', border: '1px solid #e2dccf', borderRadius: '6px', fontSize: '11px' }}
                     formatter={(value) => [Number(value).toFixed(5), 'LR']}
                   />
-                  <Line type="monotone" dataKey="lr" stroke="#3b82f6" strokeWidth={2} dot={false} />
+                  <Line type="monotone" dataKey="lr" stroke="#2e4057" strokeWidth={2} dot={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -276,12 +278,12 @@ export default function OptimizerPage() {
                     <div className="text-xs font-medium text-dark-200 mb-2">Loss Curves</div>
                     <ResponsiveContainer width="100%" height={160}>
                       <LineChart data={lossChartData}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                        <XAxis dataKey="epoch" tick={{ fontSize: 9, fill: '#8888a4' }} />
-                        <YAxis tick={{ fontSize: 9, fill: '#8888a4' }} />
-                        <Tooltip contentStyle={{ backgroundColor: '#1a1a2e', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', fontSize: '10px' }} />
-                        <Line type="monotone" dataKey="train" stroke="#22c55e" strokeWidth={2} dot={false} name="Train" />
-                        <Line type="monotone" dataKey="val" stroke="#3b82f6" strokeWidth={2} strokeDasharray="5 5" dot={false} name="Val" />
+                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(46,64,87,0.10)" />
+                        <XAxis dataKey="epoch" tick={{ fontSize: 9, fill: '#5a554c' }} />
+                        <YAxis tick={{ fontSize: 9, fill: '#5a554c' }} />
+                        <Tooltip contentStyle={{ backgroundColor: '#ffffff', border: '1px solid #e2dccf', borderRadius: '6px', fontSize: '10px' }} />
+                        <Line type="monotone" dataKey="train" stroke="#7a9b76" strokeWidth={2} dot={false} name="Train" />
+                        <Line type="monotone" dataKey="val" stroke="#2e4057" strokeWidth={2} strokeDasharray="5 5" dot={false} name="Val" />
                       </LineChart>
                     </ResponsiveContainer>
                   </div>
@@ -308,7 +310,7 @@ export default function OptimizerPage() {
                   </div>
                   <div className="glass-card rounded-xl p-3 text-center">
                     <div className="text-[10px] text-dark-400 uppercase">Final Val Acc</div>
-                    <div className="text-lg font-bold text-blue-400">
+                    <div className="text-lg font-bold text-ink">
                       {(results.valAccs[results.valAccs.length - 1] * 100).toFixed(1)}%
                     </div>
                   </div>
@@ -326,7 +328,7 @@ export default function OptimizerPage() {
                 <div className="glass-card rounded-xl p-4">
                   <WeightHistogram
                     weights={getAllWeights(results.weights)}
-                    color="#3b82f6"
+                    color="#2e4057"
                     width={600}
                     height={120}
                     title="Weight Distribution"

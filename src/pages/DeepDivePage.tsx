@@ -25,7 +25,7 @@ interface Technique {
 
 const TECHNIQUES: Technique[] = [
   {
-    id: 'l1', name: 'L1 Regularization (Lasso)', icon: '📐', color: 'green', colorHex: '#22c55e',
+    id: 'l1', name: 'L1 Regularization (Lasso)', icon: '📐', color: 'green', colorHex: '#7a9b76',
     tagline: 'Drives weights to exactly zero, creating sparse models',
     explanation: 'L1 regularization adds the sum of absolute values of weights to the loss function. This creates a penalty that has a sharp diamond-shaped constraint region, which tends to push weight values to exactly zero. The result is a sparse model where irrelevant features are effectively removed.',
     formula: 'L_total = L_data + λ Σ|w_i|',
@@ -36,7 +36,7 @@ const TECHNIQUES: Technique[] = [
     defaultLambda: 0.02, defaultDropout: 0.3,
   },
   {
-    id: 'l2', name: 'L2 Regularization (Ridge)', icon: '🔵', color: 'blue', colorHex: '#3b82f6',
+    id: 'l2', name: 'L2 Regularization (Ridge)', icon: '🔵', color: 'blue', colorHex: '#2e4057',
     tagline: 'Shrinks all weights towards zero without eliminating any',
     explanation: 'L2 regularization adds the sum of squared weights to the loss function. This creates a circular constraint region that shrinks weights proportionally. Unlike L1, it rarely drives weights to exactly zero — instead, it distributes the penalty evenly, creating smaller but non-zero weights.',
     formula: 'L_total = L_data + λ Σw_i²',
@@ -47,7 +47,7 @@ const TECHNIQUES: Technique[] = [
     defaultLambda: 0.02, defaultDropout: 0.3,
   },
   {
-    id: 'elasticnet', name: 'Elastic Net', icon: '🔗', color: 'cyan', colorHex: '#06b6d4',
+    id: 'elasticnet', name: 'Elastic Net', icon: '🔗', color: 'cyan', colorHex: '#5e7e86',
     tagline: 'Combines L1 and L2 for the best of both worlds',
     explanation: 'Elastic Net linearly combines L1 and L2 penalties, controlled by a mixing parameter. This lets you get feature selection (from L1) while maintaining the stability of L2. It\'s particularly useful when features are correlated — L1 alone would randomly select one, while Elastic Net selects groups.',
     formula: 'L_total = L_data + λ(α|w| + (1-α)w²)',
@@ -58,7 +58,7 @@ const TECHNIQUES: Technique[] = [
     defaultLambda: 0.02, defaultDropout: 0.3,
   },
   {
-    id: 'dropout', name: 'Dropout', icon: '🎲', color: 'purple', colorHex: '#a855f7',
+    id: 'dropout', name: 'Dropout', icon: '🎲', color: 'purple', colorHex: '#c46a4a',
     tagline: 'Randomly disables neurons to prevent co-adaptation',
     explanation: 'During training, each neuron is randomly "dropped" with a probability p. This forces the network to learn redundant representations — no single neuron can rely on any other. At test time, all neurons are active but weights are scaled. This effectively trains an ensemble of sub-networks.',
     formula: 'h_i = m_i · f(x), m_i ~ Bernoulli(1-p)',
@@ -69,7 +69,7 @@ const TECHNIQUES: Technique[] = [
     defaultLambda: 0.01, defaultDropout: 0.3,
   },
   {
-    id: 'weight_decay', name: 'Weight Decay', icon: '⚖️', color: 'yellow', colorHex: '#eab308',
+    id: 'weight_decay', name: 'Weight Decay', icon: '⚖️', color: 'yellow', colorHex: '#b8a56b',
     tagline: 'Directly shrinks weights in the optimizer update step',
     explanation: 'Weight decay multiplies all weights by a factor slightly less than 1 at each update step. While similar to L2, it\'s applied differently: L2 adds the penalty to the loss and gradient, while weight decay modifies the weight update directly. With Adam optimizer, these are NOT equivalent — decoupled weight decay (AdamW) is often preferred.',
     formula: 'w ← w(1 - ηλ) - η∇L',
@@ -80,7 +80,7 @@ const TECHNIQUES: Technique[] = [
     defaultLambda: 0.02, defaultDropout: 0.3,
   },
   {
-    id: 'early_stopping', name: 'Early Stopping', icon: '🛑', color: 'red', colorHex: '#ef4444',
+    id: 'early_stopping', name: 'Early Stopping', icon: '🛑', color: 'red', colorHex: '#6b4f42',
     tagline: 'Stop training when validation loss begins to increase',
     explanation: 'Early stopping monitors the validation loss during training and stops when it starts increasing (while training loss continues to decrease). This prevents the model from memorizing training data. It\'s one of the simplest and most effective regularization techniques.',
     formula: 'Stop when val_loss[t] > val_loss[t-p] for patience p',
@@ -137,7 +137,8 @@ export default function DeepDivePage() {
     <div className="pt-16 min-h-screen px-4 pb-8">
       <div className="max-w-6xl mx-auto">
         <div className="text-center mb-6">
-          <h1 className="text-3xl font-bold text-white mb-2">Technique Deep Dive</h1>
+          <div className="caption mb-2">Field Guide</div>
+          <h1 className="text-3xl font-bold text-ink mb-2">Technique Deep Dive</h1>
           <p className="text-dark-200 text-sm">Learn each regularization method in depth with visual explanations</p>
         </div>
 
@@ -154,7 +155,7 @@ export default function DeepDivePage() {
               }`}
               style={selectedId === t.id ? { borderColor: t.colorHex + '40' } : {}}
             >
-              <span>{t.icon}</span>
+              <span className="inline-block w-2.5 h-2.5 rounded-sm" style={{ background: t.colorHex }} />
               <span className="hidden sm:inline">{t.name.split(' (')[0]}</span>
               <span className="sm:hidden">{t.id.toUpperCase()}</span>
             </button>
@@ -167,7 +168,7 @@ export default function DeepDivePage() {
           <div className="lg:col-span-2 space-y-4">
             <div className="glass-card rounded-xl p-6">
               <div className="flex items-center gap-3 mb-3">
-                <span className="text-3xl">{technique.icon}</span>
+                <span className="inline-block w-6 h-6 rounded-sm" style={{ background: technique.colorHex }} />
                 <div>
                   <h2 className="text-xl font-bold text-white">{technique.name}</h2>
                   <p className="text-sm" style={{ color: technique.colorHex }}>{technique.tagline}</p>
@@ -193,9 +194,9 @@ export default function DeepDivePage() {
               {/* Key Insight */}
               <div className="bg-blue-500/5 border border-blue-500/10 rounded-lg p-4 mb-4">
                 <div className="flex items-start gap-2">
-                  <Zap size={16} className="text-blue-400 mt-0.5 shrink-0" />
+                  <Zap size={16} className="text-ink mt-0.5 shrink-0" />
                   <div>
-                    <span className="text-xs font-bold text-blue-400 uppercase">Key Insight</span>
+                    <span className="text-xs font-bold text-ink uppercase">Key Insight</span>
                     <p className="text-sm text-dark-100 mt-1">{technique.keyInsight}</p>
                   </div>
                 </div>
@@ -321,7 +322,7 @@ export default function DeepDivePage() {
             <div className="glass-card rounded-xl p-4">
               <WeightHistogram
                 weights={getAllWeights(results.noReg.weights)}
-                color="#f97316"
+                color="#8c8578"
                 width={280}
                 height={80}
                 title="Weights — No Reg"

@@ -7,13 +7,13 @@ import { trainNetwork, predictGrid, getAllWeights, type RegType } from '../engin
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
 const REG_COLORS: Record<RegType, string> = {
-  none: '#f97316',
-  l1: '#22c55e',
-  l2: '#3b82f6',
-  elasticnet: '#06b6d4',
-  dropout: '#a855f7',
-  weight_decay: '#eab308',
-  early_stopping: '#ef4444',
+  none: '#8c8578',
+  l1: '#7a9b76',
+  l2: '#2e4057',
+  elasticnet: '#5e7e86',
+  dropout: '#c46a4a',
+  weight_decay: '#b8a56b',
+  early_stopping: '#6b4f42',
 };
 
 const REG_NAMES: Record<RegType, string> = {
@@ -138,8 +138,15 @@ export default function BoundaryPlayground() {
     <div className="pt-16 min-h-screen px-4 pb-8">
       <div className="max-w-6xl mx-auto">
         <div className="text-center mb-6">
-          <h1 className="text-3xl font-bold text-white mb-2">Decision Boundary Playground</h1>
+          <div className="caption mb-2">Epoch by Epoch</div>
+          <h1 className="text-3xl font-bold text-ink mb-2">Decision Boundary Playground</h1>
           <p className="text-dark-200 text-sm">Watch how the decision boundary evolves during training with different regularization</p>
+          <div className="flex justify-center mt-3">
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-sm border border-line bg-card text-[11px] font-mono uppercase tracking-wide text-ink-soft">
+              <span className={`w-1.5 h-1.5 rounded-full ${isPlaying ? 'bg-contour-green status-dot' : 'bg-ink-soft/50'}`} />
+              {isPlaying ? `Training · epoch ${currentEpoch} / ${maxEpoch}` : currentEpoch > 0 ? `Epoch ${currentEpoch} / ${maxEpoch}` : 'Ready'}
+            </span>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
@@ -154,7 +161,7 @@ export default function BoundaryPlayground() {
                     onClick={() => { setDataset(key as DatasetName); setCurrentEpoch(0); setIsPlaying(false); }}
                     className={`px-2 py-1.5 rounded-lg text-xs font-medium transition-all ${
                       dataset === key
-                        ? 'bg-blue-500/20 text-blue-400'
+                        ? 'bg-ink/10 text-ink'
                         : 'text-dark-300 hover:text-white hover:bg-white/5'
                     }`}
                   >
@@ -209,7 +216,7 @@ export default function BoundaryPlayground() {
                 </button>
                 <button
                   onClick={() => setIsPlaying(!isPlaying)}
-                  className="p-2 rounded-lg bg-blue-500/20 text-blue-400 hover:bg-blue-500/30 transition-all"
+                  className="p-2 rounded-lg bg-ink/10 text-ink hover:bg-ink/15 transition-all"
                 >
                   {isPlaying ? <Pause size={16} /> : <Play size={16} />}
                 </button>
@@ -256,7 +263,7 @@ export default function BoundaryPlayground() {
                   </div>
                   <div className="glass-card-light rounded-lg px-3 py-1.5">
                     <span className="text-dark-300">Val Acc: </span>
-                    <span className="font-mono font-bold text-blue-400">{(currentSnapshot.valAcc * 100).toFixed(1)}%</span>
+                    <span className="font-mono font-bold text-ink">{(currentSnapshot.valAcc * 100).toFixed(1)}%</span>
                   </div>
                   <div className="glass-card-light rounded-lg px-3 py-1.5">
                     <span className="text-dark-300">Gap: </span>
@@ -280,12 +287,12 @@ export default function BoundaryPlayground() {
                 <div className="text-xs font-medium text-dark-200 mb-2">Loss Curves</div>
                 <ResponsiveContainer width="100%" height={180}>
                   <LineChart data={lossData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                    <XAxis dataKey="epoch" tick={{ fontSize: 10, fill: '#8888a4' }} />
-                    <YAxis tick={{ fontSize: 10, fill: '#8888a4' }} />
-                    <Tooltip contentStyle={{ backgroundColor: '#1a1a2e', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', fontSize: '11px' }} />
-                    <Line type="monotone" dataKey="train" stroke="#22c55e" strokeWidth={2} dot={false} name="Train" />
-                    <Line type="monotone" dataKey="val" stroke="#3b82f6" strokeWidth={2} strokeDasharray="5 5" dot={false} name="Validation" />
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(46,64,87,0.10)" />
+                    <XAxis dataKey="epoch" tick={{ fontSize: 10, fill: '#5a554c' }} />
+                    <YAxis tick={{ fontSize: 10, fill: '#5a554c' }} />
+                    <Tooltip contentStyle={{ backgroundColor: '#ffffff', border: '1px solid #e2dccf', borderRadius: '6px', fontSize: '11px' }} />
+                    <Line type="monotone" dataKey="train" stroke="#7a9b76" strokeWidth={2} dot={false} name="Train" />
+                    <Line type="monotone" dataKey="val" stroke="#2e4057" strokeWidth={2} strokeDasharray="5 5" dot={false} name="Validation" />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -294,12 +301,12 @@ export default function BoundaryPlayground() {
                 <div className="text-xs font-medium text-dark-200 mb-2">Accuracy</div>
                 <ResponsiveContainer width="100%" height={180}>
                   <LineChart data={accData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                    <XAxis dataKey="epoch" tick={{ fontSize: 10, fill: '#8888a4' }} />
-                    <YAxis tick={{ fontSize: 10, fill: '#8888a4' }} domain={[0, 100]} />
-                    <Tooltip contentStyle={{ backgroundColor: '#1a1a2e', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', fontSize: '11px' }} />
-                    <Line type="monotone" dataKey="train" stroke="#22c55e" strokeWidth={2} dot={false} name="Train %" />
-                    <Line type="monotone" dataKey="val" stroke="#3b82f6" strokeWidth={2} strokeDasharray="5 5" dot={false} name="Val %" />
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(46,64,87,0.10)" />
+                    <XAxis dataKey="epoch" tick={{ fontSize: 10, fill: '#5a554c' }} />
+                    <YAxis tick={{ fontSize: 10, fill: '#5a554c' }} domain={[0, 100]} />
+                    <Tooltip contentStyle={{ backgroundColor: '#ffffff', border: '1px solid #e2dccf', borderRadius: '6px', fontSize: '11px' }} />
+                    <Line type="monotone" dataKey="train" stroke="#7a9b76" strokeWidth={2} dot={false} name="Train %" />
+                    <Line type="monotone" dataKey="val" stroke="#2e4057" strokeWidth={2} strokeDasharray="5 5" dot={false} name="Val %" />
                   </LineChart>
                 </ResponsiveContainer>
               </div>

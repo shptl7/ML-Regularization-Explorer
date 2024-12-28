@@ -16,8 +16,8 @@ const TUTORIAL_STEPS: Step[] = [
     content: (
       <div className="space-y-4">
         <p>This interactive guide will help you understand regularization — one of the most important concepts in machine learning.</p>
-        <div className="bg-blue-500/10 border border-blue-500/20 rounded-xl p-4">
-          <h4 className="font-bold text-blue-400 flex items-center gap-2">
+        <div className="bg-ink/5 border border-ink/20 rounded-xl p-4">
+          <h4 className="font-bold text-ink flex items-center gap-2">
             <Target size={16} /> What you'll learn
           </h4>
           <ul className="text-sm text-dark-100 mt-2 space-y-1">
@@ -73,8 +73,8 @@ const TUTORIAL_STEPS: Step[] = [
             <div className="font-bold text-orange-400">Bias</div>
             <p className="text-xs text-dark-200 mt-1">Error from overly simplistic assumptions. High bias = underfitting.</p>
           </div>
-          <div className="bg-blue-500/10 border border-blue-500/20 rounded-xl p-4">
-            <div className="font-bold text-blue-400">Variance</div>
+          <div className="bg-ink/5 border border-ink/20 rounded-xl p-4">
+            <div className="font-bold text-ink">Variance</div>
             <p className="text-xs text-dark-200 mt-1">Error from sensitivity to small changes. High variance = overfitting.</p>
           </div>
         </div>
@@ -85,7 +85,7 @@ const TUTORIAL_STEPS: Step[] = [
             <span className="text-dark-400 mx-2">←</span>
             <span className="text-green-400 font-bold">Sweet Spot</span>
             <span className="text-dark-400 mx-2">→</span>
-            <span className="text-blue-400">High Variance</span>
+            <span className="text-ink">High Variance</span>
           </div>
         </div>
       </div>
@@ -128,13 +128,13 @@ const TUTORIAL_STEPS: Step[] = [
             </p>
             <div className="mt-2 text-xs text-green-400">✓ Feature selection</div>
           </div>
-          <div className="bg-blue-500/10 border border-blue-500/20 rounded-xl p-4">
-            <div className="font-bold text-blue-400">L2 (Ridge)</div>
+          <div className="bg-ink/5 border border-ink/20 rounded-xl p-4">
+            <div className="font-bold text-ink">L2 (Ridge)</div>
             <div className="font-mono text-xs text-dark-300 mt-1">Penalty = Σw²</div>
             <p className="text-xs text-dark-200 mt-2">
               Uses squared values. <strong>Shrinks all weights</strong> toward zero but doesn't eliminate any.
             </p>
-            <div className="mt-2 text-xs text-blue-400">✓ Smooth solutions</div>
+            <div className="mt-2 text-xs text-ink">✓ Smooth solutions</div>
           </div>
         </div>
         <div className="bg-cyan-500/10 border border-cyan-500/20 rounded-xl p-4">
@@ -206,7 +206,7 @@ const TUTORIAL_STEPS: Step[] = [
                 <div key={i} className={`w-4 rounded-t ${i >= 5 ? 'bg-red-500/50' : 'bg-blue-500/50'}`} style={{ height: `${h * 6}px` }} />
               ))}
             </div>
-            <div className="text-[10px] text-blue-400 mt-1">Validation loss: ↓ then <span className="text-red-400">↑ (stop here!)</span></div>
+            <div className="text-[10px] text-ink mt-1">Validation loss: ↓ then <span className="text-red-400">↑ (stop here!)</span></div>
           </div>
         </div>
         <p className="text-sm text-dark-300">Early stopping is free — you're already tracking validation loss!</p>
@@ -228,10 +228,10 @@ const TUTORIAL_STEPS: Step[] = [
             </div>
           </div>
           <div className="flex items-start gap-3 bg-dark-700/30 rounded-lg p-3">
-            <span className="text-blue-400 mt-0.5">→</span>
+            <span className="text-ink mt-0.5">→</span>
             <div>
               <div className="text-sm font-bold text-white">Correlated features?</div>
-              <div className="text-xs text-dark-300">Use <span className="text-blue-400">L2</span> or <span className="text-cyan-400">Elastic Net</span></div>
+              <div className="text-xs text-dark-300">Use <span className="text-ink">L2</span> or <span className="text-cyan-400">Elastic Net</span></div>
             </div>
           </div>
           <div className="flex items-start gap-3 bg-dark-700/30 rounded-lg p-3">
@@ -260,7 +260,7 @@ const TUTORIAL_STEPS: Step[] = [
       <div className="space-y-4">
         <p>You now have the knowledge to understand regularization. Here's what to do next:</p>
         <div className="space-y-3">
-          <div className="bg-gradient-to-r from-blue-500/10 to-purple-500/10 border border-blue-500/20 rounded-xl p-4">
+          <div className="bg-gradient-to-r from-blue-500/10 to-purple-500/10 border border-ink/20 rounded-xl p-4">
             <div className="font-bold text-white flex items-center gap-2">
               <span className="w-6 h-6 rounded-full bg-blue-500 text-white text-xs flex items-center justify-center">1</span>
               Try the Comparison Lab
@@ -322,7 +322,7 @@ export default function TutorialPage({ onNavigate }: { onNavigate: (p: Page) => 
           </div>
           <div className="w-full h-2 bg-dark-700 rounded-full overflow-hidden">
             <div
-              className="h-full bg-gradient-to-r from-blue-500 to-purple-600 rounded-full transition-all duration-500"
+              className="h-full bg-accent rounded-full transition-all duration-500"
               style={{ width: `${progress}%` }}
             />
           </div>
@@ -350,7 +350,7 @@ export default function TutorialPage({ onNavigate }: { onNavigate: (p: Page) => 
         <div className="glass-card rounded-2xl overflow-hidden">
           <div className="p-6 border-b border-white/5">
             <div className="flex items-center gap-3 mb-1">
-              <BookOpen size={20} className="text-blue-400" />
+              <BookOpen size={20} className="text-ink" />
               <span className="text-xs text-dark-300">Step {currentStep + 1}</span>
             </div>
             <h2 className="text-xl font-bold text-white">{step.title}</h2>
@@ -374,7 +374,7 @@ export default function TutorialPage({ onNavigate }: { onNavigate: (p: Page) => 
               {step.action && (
                 <button
                   onClick={() => step.action?.page && onNavigate(step.action.page)}
-                  className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-white/5 text-blue-400 hover:bg-blue-500/20 transition-colors"
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-white/5 text-ink hover:bg-ink/10 transition-colors"
                 >
                   <Play size={14} />
                   {step.action.label}
@@ -384,7 +384,7 @@ export default function TutorialPage({ onNavigate }: { onNavigate: (p: Page) => 
               <button
                 onClick={goNext}
                 disabled={currentStep === TUTORIAL_STEPS.length - 1}
-                className="flex items-center gap-2 px-5 py-2 bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg text-sm font-semibold text-white disabled:opacity-50 disabled:cursor-not-allowed transition-all hover:shadow-lg hover:shadow-blue-500/20"
+                className="flex items-center gap-2 px-5 py-2 bg-accent rounded-lg text-sm font-semibold text-white disabled:opacity-50 disabled:cursor-not-allowed transition-all hover:shadow-lg hover:shadow-blue-500/20"
               >
                 {currentStep === TUTORIAL_STEPS.length - 1 ? 'Complete' : 'Next'}
                 {currentStep < TUTORIAL_STEPS.length - 1 && <ChevronRight size={16} />}

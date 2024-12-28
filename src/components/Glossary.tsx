@@ -101,7 +101,7 @@ export function GlossaryTerm({ term, children }: GlossaryTermProps) {
       <span
         onMouseEnter={() => setShowTooltip(true)}
         onMouseLeave={() => setShowTooltip(false)}
-        className="border-b border-dashed border-blue-400/50 cursor-help text-blue-400"
+        className="border-b border-dashed border-blue-400/50 cursor-help text-ink"
       >
         {children || term}
       </span>
@@ -139,7 +139,7 @@ export function GlossaryPage() {
         {terms.map(([key, val]) => (
           <div key={key} className="glass-card-light rounded-lg p-3">
             <div className="font-bold text-white capitalize">{key.replace(/_/g, ' ')}</div>
-            <div className="text-xs text-blue-400 mb-1">{val.short}</div>
+            <div className="text-xs text-ink mb-1">{val.short}</div>
             <div className="text-xs text-dark-200">{val.long}</div>
           </div>
         ))}
