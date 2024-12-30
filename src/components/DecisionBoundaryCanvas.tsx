@@ -1,4 +1,5 @@
 import React from 'react';
+import { Download } from 'lucide-react';
 import type { DataPoint } from '../engine/datasets';
 
 interface Props {
@@ -135,16 +136,35 @@ export default function DecisionBoundaryCanvas({
 
   }, [data, predictions, width, height, xRange, yRange]);
 
+  const exportPNG = () => {
+    const c = canvasRef.current;
+    if (!c) return;
+    const link = document.createElement('a');
+    link.download = `${(title || 'decision-boundary').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.png`;
+    link.href = c.toDataURL('image/png');
+    link.click();
+  };
+
   return (
     <div className="relative">
       {title && (
         <div className="caption mb-1.5 text-center">{title}</div>
       )}
-      <canvas
-        ref={canvasRef}
-        style={{ width: `${width}px`, height: `${height}px`, maxWidth: '100%' }}
-        className="rounded-md border border-line"
-      />
+      <div className="relative group">
+        <canvas
+          ref={canvasRef}
+          style={{ width: `${width}px`, height: `${height}px`, maxWidth: '100%' }}
+          className="rounded-md border border-line"
+        />
+        <button
+          onClick={exportPNG}
+          title="Download map as PNG"
+          aria-label="Download decision boundary as PNG"
+          className="absolute top-1.5 right-1.5 p-1 rounded-sm bg-card/85 border border-line text-ink-soft hover:text-ink opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
+        >
+          <Download size={12} />
+        </button>
+      </div>
       {showLegend && (
         <div className="flex items-center justify-center gap-4 mt-2 text-xs text-ink-soft">
           <span className="flex items-center gap-1.5">

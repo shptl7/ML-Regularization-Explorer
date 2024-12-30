@@ -3,7 +3,8 @@ import { ChevronRight, Check, X as XIcon, Info, TrendingDown, Zap } from 'lucide
 import Slider from '../components/Slider';
 import DecisionBoundaryCanvas from '../components/DecisionBoundaryCanvas';
 import WeightHistogram from '../components/WeightHistogram';
-import { generateMoons } from '../engine/datasets';
+import { DATASETS, type DatasetName } from '../engine/datasets';
+import DatasetSelector from '../components/DatasetSelector';
 import { trainNetwork, predictGrid, getAllWeights, type RegType } from '../engine/network';
 
 interface Technique {
@@ -97,13 +98,17 @@ export default function DeepDivePage() {
   const [lambda, setLambda] = React.useState(0.02);
   const [dropoutRate, setDropoutRate] = React.useState(0.3);
   const [showFormula, setShowFormula] = React.useState(true);
+  const [dataset, setDataset] = React.useState<DatasetName>('moons');
+  const [noise, setNoise] = React.useState(0.15);
+  const [nPoints, setNPoints] = React.useState(200);
 
   const technique = TECHNIQUES.find(t => t.id === selectedId)!;
 
   // Generate comparison: no reg vs selected reg
-  const data = React.useMemo(() => generateMoons(200, 0.15, 42), []);
-  const trainData = React.useMemo(() => data.slice(0, 140), [data]);
-  const valData = React.useMemo(() => data.slice(140), [data]);
+  const data = React.useMemo(() => DATASETS[dataset].generate(nPoints, noise, 42), [dataset, nPoints, noise]);
+  const split = React.useMemo(() => Math.max(1, Math.floor(data.length * 0.7)), [data]);
+  const trainData = React.useMemo(() => data.slice(0, split), [data, split]);
+  const valData = React.useMemo(() => data.slice(split), [data, split]);
 
   const results = React.useMemo(() => {
     const baseConfig = {
@@ -253,6 +258,11 @@ export default function DeepDivePage() {
               <h3 className="text-sm font-bold text-white mb-3 flex items-center gap-2">
                 <TrendingDown size={14} /> Live Demo
               </h3>
+              <DatasetSelector value={dataset} onChange={setDataset} className="mb-3" />
+              <div className="space-y-2 mb-3">
+                <Slider label="Noise" value={noise} min={0.02} max={0.4} step={0.01} onChange={setNoise} format={v => v.toFixed(2)} />
+                <Slider label="Points" value={nPoints} min={60} max={300} step={20} onChange={setNPoints} />
+              </div>
               {(selectedId === 'l1' || selectedId === 'l2' || selectedId === 'elasticnet' || selectedId === 'weight_decay') && (
                 <Slider
                   label="λ (strength)"

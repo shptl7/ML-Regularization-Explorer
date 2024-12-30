@@ -1,7 +1,7 @@
 import React from 'react';
-import { Brain, FlaskConical, Layers, Mountain, HelpCircle, BookOpen, BarChart3, Menu, X, Trophy, GraduationCap, Sliders, Wand2, ChevronDown } from 'lucide-react';
+import { Brain, FlaskConical, Layers, Mountain, HelpCircle, BookOpen, BarChart3, Menu, X, Trophy, GraduationCap, Sliders, Wand2, Map, ChevronDown } from 'lucide-react';
 
-export type Page = 'home' | 'comparison' | 'deepdive' | 'boundary' | 'landscape' | 'quiz' | 'resources' | 'augmentation' | 'optimizer' | 'tutorial' | 'challenge';
+export type Page = 'home' | 'comparison' | 'deepdive' | 'boundary' | 'landscape' | 'quiz' | 'resources' | 'augmentation' | 'optimizer' | 'tutorial' | 'challenge' | 'atlas';
 
 const META: Record<Page, { label: string; icon: React.ReactNode }> = {
   home: { label: 'Home', icon: <Brain size={16} /> },
@@ -15,12 +15,13 @@ const META: Record<Page, { label: string; icon: React.ReactNode }> = {
   challenge: { label: 'Challenge Mode', icon: <Trophy size={16} /> },
   quiz: { label: 'Quiz', icon: <HelpCircle size={16} /> },
   resources: { label: 'Resources', icon: <BookOpen size={16} /> },
+  atlas: { label: 'Dataset Atlas', icon: <Map size={16} /> },
 };
 
 // Top-level structure: a few direct links + two grouped menus keeps the bar uncluttered.
 const DIRECT_LEFT: Page[] = ['home', 'tutorial'];
 const GROUPS: { key: string; label: string; items: Page[] }[] = [
-  { key: 'explore', label: 'Explore', items: ['comparison', 'deepdive', 'boundary', 'landscape', 'augmentation', 'optimizer'] },
+  { key: 'explore', label: 'Explore', items: ['comparison', 'deepdive', 'boundary', 'landscape', 'augmentation', 'optimizer', 'atlas'] },
   { key: 'practice', label: 'Practice', items: ['challenge', 'quiz'] },
 ];
 const DIRECT_RIGHT: Page[] = ['resources'];

@@ -12,18 +12,41 @@ import AugmentationPage from './pages/AugmentationPage';
 import OptimizerPage from './pages/OptimizerPage';
 import TutorialPage from './pages/TutorialPage';
 import ChallengePage from './pages/ChallengePage';
+import AtlasPage from './pages/AtlasPage';
 import { useKeyboardShortcuts } from './hooks/useKeyboard';
 import { useProgress } from './hooks/useProgress';
 
+const PAGES: Page[] = ['home', 'tutorial', 'comparison', 'deepdive', 'boundary', 'landscape', 'augmentation', 'optimizer', 'atlas', 'challenge', 'quiz', 'resources'];
+const pageFromHash = (): Page => {
+  const h = window.location.hash.replace(/^#\/?/, '');
+  return (PAGES as string[]).includes(h) ? (h as Page) : 'home';
+};
+
 export default function App() {
-  const [page, setPage] = React.useState<Page>('home');
+  const [page, setPage] = React.useState<Page>(pageFromHash);
   const [showShortcuts, setShowShortcuts] = React.useState(false);
   const { visitPage } = useProgress();
 
+  // The URL hash is the single source of truth, so pages are deep-linkable and
+  // the browser back/forward buttons work.
   const navigate = React.useCallback((p: Page) => {
-    setPage(p);
-    visitPage(p);
+    if (pageFromHash() === p) {
+      setPage(p); // already at this hash — just ensure state matches
+    } else {
+      window.location.hash = p; // triggers the hashchange sync below
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  React.useEffect(() => {
+    const sync = () => {
+      const p = pageFromHash();
+      setPage(p);
+      visitPage(p);
+    };
+    sync(); // honor a deep link on first load
+    window.addEventListener('hashchange', sync);
+    return () => window.removeEventListener('hashchange', sync);
   }, [visitPage]);
 
   // Keyboard shortcuts
@@ -58,6 +81,7 @@ export default function App() {
       {page === 'optimizer' && <OptimizerPage />}
       {page === 'tutorial' && <TutorialPage onNavigate={navigate} />}
       {page === 'challenge' && <ChallengePage />}
+      {page === 'atlas' && <AtlasPage />}
 
       <KeyboardShortcutsModal isOpen={showShortcuts} onClose={() => setShowShortcuts(false)} />
 
