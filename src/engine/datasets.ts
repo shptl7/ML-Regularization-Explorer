@@ -1,5 +1,6 @@
 // Synthetic 2D dataset generators
-export type DataPoint = { x: number; y: number; label: 0 | 1 };
+// `label` is a class index (0/1 for binary datasets, 0/1/2 for multi-class).
+export type DataPoint = { x: number; y: number; label: number };
 
 function seededRandom(seed: number) {
   let s = seed;
@@ -115,12 +116,50 @@ export function generateXOR(n: number, noise = 0.15, seed = 42): DataPoint[] {
   return points;
 }
 
-export type DatasetName = 'circles' | 'moons' | 'spiral' | 'blobs' | 'xor';
+// Three-class Gaussian clusters
+export function generateBlobs3(n: number, noise = 0.15, seed = 42): DataPoint[] {
+  const rng = seededRandom(seed);
+  const centers = [{ x: 0, y: 0.7 }, { x: -0.65, y: -0.5 }, { x: 0.65, y: -0.5 }];
+  const points: DataPoint[] = [];
+  for (let i = 0; i < n; i++) {
+    const c = i % 3;
+    const ce = centers[c];
+    points.push({
+      x: ce.x + (rng() - 0.5) * noise * 4,
+      y: ce.y + (rng() - 0.5) * noise * 4,
+      label: c,
+    });
+  }
+  return points;
+}
 
-export const DATASETS: Record<DatasetName, { name: string; generate: (n: number, noise: number, seed?: number) => DataPoint[]; icon: string }> = {
-  circles: { name: 'Circles', generate: generateCircles, icon: '◎' },
-  moons: { name: 'Moons', generate: generateMoons, icon: '☽' },
-  spiral: { name: 'Spiral', generate: generateSpiral, icon: '🌀' },
-  blobs: { name: 'Blobs', generate: generateBlobs, icon: '⬡' },
-  xor: { name: 'XOR', generate: generateXOR, icon: '⊕' },
+// Three-arm spiral (each arm is a class)
+export function generateSpiral3(n: number, noise = 0.1, seed = 42): DataPoint[] {
+  const rng = seededRandom(seed);
+  const points: DataPoint[] = [];
+  const per = Math.max(1, Math.floor(n / 3));
+  for (let c = 0; c < 3; c++) {
+    for (let i = 0; i < per; i++) {
+      const t = (i / per) * 2.2 * Math.PI + (c * 2 * Math.PI) / 3;
+      const r = (i / per) * 0.9 + 0.1;
+      points.push({
+        x: r * Math.cos(t) + (rng() - 0.5) * noise,
+        y: r * Math.sin(t) + (rng() - 0.5) * noise,
+        label: c,
+      });
+    }
+  }
+  return points;
+}
+
+export type DatasetName = 'circles' | 'moons' | 'spiral' | 'blobs' | 'xor' | 'blobs3' | 'spiral3';
+
+export const DATASETS: Record<DatasetName, { name: string; generate: (n: number, noise: number, seed?: number) => DataPoint[]; icon: string; classes: number }> = {
+  circles: { name: 'Circles', generate: generateCircles, icon: '◎', classes: 2 },
+  moons: { name: 'Moons', generate: generateMoons, icon: '☽', classes: 2 },
+  spiral: { name: 'Spiral', generate: generateSpiral, icon: '🌀', classes: 2 },
+  blobs: { name: 'Blobs', generate: generateBlobs, icon: '⬡', classes: 2 },
+  xor: { name: 'XOR', generate: generateXOR, icon: '⊕', classes: 2 },
+  blobs3: { name: '3-Blobs', generate: generateBlobs3, icon: '△', classes: 3 },
+  spiral3: { name: '3-Spiral', generate: generateSpiral3, icon: '✳', classes: 3 },
 };

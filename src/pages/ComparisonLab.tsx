@@ -78,6 +78,7 @@ export default function ComparisonLab() {
   }, [dataset, noise, nPoints, customData]);
 
   const allData = React.useMemo(() => [...trainData, ...valData], [trainData, valData]);
+  const nClasses = dataset !== 'custom' ? DATASETS[dataset].classes : 2;
 
   const runTraining = React.useCallback(() => {
     // Need enough data to train (relevant for the custom drawing mode)
@@ -95,6 +96,7 @@ export default function ComparisonLab() {
       epochs,
       hiddenLayers,
       regType: slot.regType,
+      numClasses: nClasses,
       earlyStopping: slot.regType === 'early_stopping' ? { patience: 15 } : undefined,
     }));
 
@@ -137,7 +139,7 @@ export default function ComparisonLab() {
       else setIsTraining(false);
     };
     setTimeout(tick, 16);
-  }, [slots, numSlots, trainData, valData, lr, epochs, hiddenLayers]);
+  }, [slots, numSlots, trainData, valData, lr, epochs, hiddenLayers, nClasses]);
 
   // Apply a preset from the gallery: update global controls + the first slot's technique
   const applyPreset = React.useCallback((config: Record<string, any>) => {
@@ -424,6 +426,7 @@ export default function ComparisonLab() {
                     height={200}
                     xRange={[-1.8, 1.8]}
                     yRange={[-1.8, 1.8]}
+                    numClasses={nClasses}
                   />
                 </div>
 

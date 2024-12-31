@@ -2,6 +2,9 @@ import React from 'react';
 import { Download } from 'lucide-react';
 import type { DataPoint } from '../engine/datasets';
 
+const CLASS_COLORS = ['#7a9b76', '#c46a4a', '#b8a56b']; // class 0 / 1 / 2 map colours
+const CLASS_STROKES = ['#55704f', '#8f4a30', '#7d6a35'];
+
 interface Props {
   data: DataPoint[];
   predictions?: number[][];
@@ -11,6 +14,7 @@ interface Props {
   yRange?: [number, number];
   title?: string;
   showLegend?: boolean;
+  numClasses?: number;
 }
 
 export default function DecisionBoundaryCanvas({
@@ -22,6 +26,7 @@ export default function DecisionBoundaryCanvas({
   yRange = [-1.5, 1.5],
   title,
   showLegend = false,
+  numClasses = 2,
 }: Props) {
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
 
@@ -50,37 +55,62 @@ export default function DecisionBoundaryCanvas({
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
     }
 
-    // Draw decision boundary as terrain relief (class 0 = green valley, class 1 = terracotta ridge)
+    // Draw decision regions as terrain relief + a topographic ridgeline for the boundary
     if (predictions && predictions.length > 0) {
       const res = predictions.length;
       const cellW = width / res;
       const cellH = height / res;
+      const hexToRgb = (h: string): [number, number, number] => [
+        parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16),
+      ];
 
-      for (let yi = 0; yi < res; yi++) {
-        for (let xi = 0; xi < res; xi++) {
-          const p = predictions[yi][xi]; // 1 -> class 1 (terracotta), 0 -> class 0 (green)
-          // blend contour-green (122,155,118) -> ridge-terracotta (196,106,74)
-          const r = Math.round(p * 196 + (1 - p) * 122);
-          const g = Math.round(p * 106 + (1 - p) * 155);
-          const b = Math.round(p * 74 + (1 - p) * 118);
-          ctx.fillStyle = `rgba(${r},${g},${b},0.24)`;
-          ctx.fillRect(xi * cellW, yi * cellH, cellW + 0.5, cellH + 0.5);
+      if (numClasses > 2) {
+        // Multi-class: fill each cell with its argmax class colour
+        for (let yi = 0; yi < res; yi++) {
+          for (let xi = 0; xi < res; xi++) {
+            const cls = Math.round(predictions[yi][xi]) % CLASS_COLORS.length;
+            const [r, g, b] = hexToRgb(CLASS_COLORS[cls]);
+            ctx.fillStyle = `rgba(${r},${g},${b},0.20)`;
+            ctx.fillRect(xi * cellW, yi * cellH, cellW + 0.5, cellH + 0.5);
+          }
         }
-      }
-
-      // Draw the 0.5 decision contour like a topographic ridgeline
-      ctx.strokeStyle = '#2e4057';
-      ctx.fillStyle = '#2e4057';
-      ctx.lineWidth = 1.6;
-      for (let yi = 0; yi < res - 1; yi++) {
-        for (let xi = 0; xi < res - 1; xi++) {
-          const p00 = predictions[yi][xi];
-          const p10 = predictions[yi][xi + 1];
-          const p01 = predictions[yi + 1][xi];
-          if ((p00 - 0.5) * (p10 - 0.5) < 0 || (p00 - 0.5) * (p01 - 0.5) < 0) {
-            ctx.beginPath();
-            ctx.arc((xi + 0.5) * cellW, (yi + 0.5) * cellH, 1.1, 0, Math.PI * 2);
-            ctx.fill();
+        // Ridgeline where the predicted class changes between neighbouring cells
+        ctx.fillStyle = '#2e4057';
+        for (let yi = 0; yi < res - 1; yi++) {
+          for (let xi = 0; xi < res - 1; xi++) {
+            const c = predictions[yi][xi];
+            if (predictions[yi][xi + 1] !== c || predictions[yi + 1][xi] !== c) {
+              ctx.beginPath();
+              ctx.arc((xi + 0.5) * cellW, (yi + 0.5) * cellH, 1.0, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+      } else {
+        // Binary: blend contour-green (122,155,118) → ridge-terracotta (196,106,74)
+        for (let yi = 0; yi < res; yi++) {
+          for (let xi = 0; xi < res; xi++) {
+            const p = predictions[yi][xi];
+            const r = Math.round(p * 196 + (1 - p) * 122);
+            const g = Math.round(p * 106 + (1 - p) * 155);
+            const b = Math.round(p * 74 + (1 - p) * 118);
+            ctx.fillStyle = `rgba(${r},${g},${b},0.24)`;
+            ctx.fillRect(xi * cellW, yi * cellH, cellW + 0.5, cellH + 0.5);
+          }
+        }
+        ctx.strokeStyle = '#2e4057';
+        ctx.fillStyle = '#2e4057';
+        ctx.lineWidth = 1.6;
+        for (let yi = 0; yi < res - 1; yi++) {
+          for (let xi = 0; xi < res - 1; xi++) {
+            const p00 = predictions[yi][xi];
+            const p10 = predictions[yi][xi + 1];
+            const p01 = predictions[yi + 1][xi];
+            if ((p00 - 0.5) * (p10 - 0.5) < 0 || (p00 - 0.5) * (p01 - 0.5) < 0) {
+              ctx.beginPath();
+              ctx.arc((xi + 0.5) * cellW, (yi + 0.5) * cellH, 1.1, 0, Math.PI * 2);
+              ctx.fill();
+            }
           }
         }
       }
@@ -92,27 +122,29 @@ export default function DecisionBoundaryCanvas({
 
     // Draw data points — class 0 = green circle, class 1 = terracotta square
     // (shape encodes class too, so it stays legible without color)
+    // class 0 = green circle, 1 = terracotta square, 2 = sand triangle (shape encodes class too)
     for (const point of data) {
       const px = mapX(point.x);
       const py = mapY(point.y);
       ctx.lineWidth = 1.25;
-
-      if (point.label === 0) {
-        ctx.fillStyle = '#7a9b76';
-        ctx.strokeStyle = '#55704f';
-        ctx.beginPath();
+      const cls = ((point.label % CLASS_COLORS.length) + CLASS_COLORS.length) % CLASS_COLORS.length;
+      ctx.fillStyle = CLASS_COLORS[cls];
+      ctx.strokeStyle = CLASS_STROKES[cls];
+      ctx.beginPath();
+      if (cls === 0) {
         ctx.arc(px, py, 3.6, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      } else {
-        ctx.fillStyle = '#c46a4a';
-        ctx.strokeStyle = '#8f4a30';
+      } else if (cls === 1) {
         const s = 3.2;
-        ctx.beginPath();
         ctx.rect(px - s, py - s, s * 2, s * 2);
-        ctx.fill();
-        ctx.stroke();
+      } else {
+        const s = 4;
+        ctx.moveTo(px, py - s);
+        ctx.lineTo(px + s, py + s);
+        ctx.lineTo(px - s, py + s);
+        ctx.closePath();
       }
+      ctx.fill();
+      ctx.stroke();
     }
 
     // Draw axes labels in mono
@@ -134,7 +166,7 @@ export default function DecisionBoundaryCanvas({
       canvas.animate([{ opacity: 0.55 }, { opacity: 1 }], { duration: 420, easing: 'ease-out' });
     }
 
-  }, [data, predictions, width, height, xRange, yRange]);
+  }, [data, predictions, width, height, xRange, yRange, numClasses]);
 
   const exportPNG = () => {
     const c = canvasRef.current;
@@ -166,13 +198,16 @@ export default function DecisionBoundaryCanvas({
         </button>
       </div>
       {showLegend && (
-        <div className="flex items-center justify-center gap-4 mt-2 text-xs text-ink-soft">
-          <span className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full" style={{ background: '#7a9b76' }} /> Class 0
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5" style={{ background: '#c46a4a' }} /> Class 1
-          </span>
+        <div className="flex items-center justify-center gap-4 mt-2 text-xs text-ink-soft flex-wrap">
+          {Array.from({ length: Math.min(numClasses, CLASS_COLORS.length) }).map((_, c) => (
+            <span key={c} className="flex items-center gap-1.5">
+              <span
+                className="w-2.5 h-2.5"
+                style={{ background: CLASS_COLORS[c], borderRadius: c === 0 ? '9999px' : c === 2 ? '2px' : '0' }}
+              />
+              Class {c}
+            </span>
+          ))}
           <span className="flex items-center gap-1.5">
             <span className="w-3 h-0.5" style={{ background: '#2e4057' }} /> Boundary
           </span>

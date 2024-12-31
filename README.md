@@ -44,6 +44,7 @@ Regularization is usually taught as equations. This tool lets you *see* it: pick
 - **Preset gallery** with configurations that load with one click, plus **JSON export** and **shareable URLs**.
 - **Searchable glossary** and a formula cheat sheet in the Resources tab.
 - **Dataset Atlas** — train one technique across all five datasets at once to see where it generalizes and where it overfits.
+- **Multi-class datasets** — 3-Blobs and 3-Spiral train a softmax network (cross-entropy); boundaries render three regions with shape-coded classes.
 - **Dataset pickers** (circles, moons, spiral, blobs, XOR) with noise + sample-count controls on every data-driven view.
 - **Deep-linkable pages** via URL hash (browser back/forward works) and **one-click PNG export** of any decision-boundary map.
 - **Keyboard shortcuts** for every page (`C` = Comparison, `B` = Boundary, `L` = Landscape, `?` = help, …).
@@ -53,6 +54,10 @@ Regularization is usually taught as equations. This tool lets you *see* it: pick
 **Dataset Atlas** — one regularizer across every dataset at once; the per-panel overfit gap shows exactly where it breaks down:
 
 ![Dataset Atlas](docs/media/atlas.png)
+
+**Multi-class** — 3-class datasets train a softmax network; the map renders three regions with shape-coded points (circle / square / triangle):
+
+![Multi-class decision boundary](docs/media/multiclass.png)
 
 **Draw your own dataset** — sketch two classes and train every technique on them instantly:
 

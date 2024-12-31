@@ -5,15 +5,18 @@ interface Props {
   onChange: (d: DatasetName) => void;
   label?: string;
   className?: string;
+  includeMultiClass?: boolean;
 }
 
 // Themed segmented control for picking one of the synthetic datasets.
-export default function DatasetSelector({ value, onChange, label = 'Dataset', className = '' }: Props) {
+// Binary-only surfaces leave `includeMultiClass` off so 3-class sets are hidden.
+export default function DatasetSelector({ value, onChange, label = 'Dataset', className = '', includeMultiClass = false }: Props) {
+  const entries = Object.entries(DATASETS).filter(([, ds]) => includeMultiClass || ds.classes === 2);
   return (
     <div className={className}>
       {label && <div className="caption mb-2">{label}</div>}
       <div className="flex flex-wrap gap-1">
-        {Object.entries(DATASETS).map(([key, ds]) => (
+        {entries.map(([key, ds]) => (
           <button
             key={key}
             onClick={() => onChange(key as DatasetName)}

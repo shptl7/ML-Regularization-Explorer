@@ -11,6 +11,7 @@ export interface TrainingConfig {
   epochs: number;
   hiddenLayers: number[];
   regType: RegType;
+  numClasses?: number; // 2 = binary (default, sigmoid+BCE); 3+ = multi-class (softmax+cross-entropy)
   earlyStopping?: { patience: number };
 }
 
@@ -30,6 +31,7 @@ function seededRandom(seed: number) {
 function relu(x: number): number { return Math.max(0, x); }
 function reluDeriv(x: number): number { return x > 0 ? 1 : 0; }
 function sigmoid(x: number): number { return 1 / (1 + Math.exp(-Math.max(-500, Math.min(500, x)))); }
+function argmax(v: number[]): number { let bi = 0; for (let i = 1; i < v.length; i++) if (v[i] > v[bi]) bi = i; return bi; }
 
 export interface TrainingResult {
   trainLosses: number[];
@@ -57,7 +59,7 @@ function initLayer(inputSize: number, outputSize: number, rng: () => number): La
   return { weights, biases };
 }
 
-function forward(layers: Layer[], input: number[], dropoutRate: number, training: boolean, rng: () => number): { activations: number[][]; preActivations: number[][]; dropoutMasks: boolean[][] } {
+function forward(layers: Layer[], input: number[], dropoutRate: number, training: boolean, rng: () => number, multiClass = false): { activations: number[][]; preActivations: number[][]; dropoutMasks: boolean[][] } {
   const activations: number[][] = [input];
   const preActivations: number[][] = [input];
   const dropoutMasks: boolean[][] = [];
@@ -75,7 +77,15 @@ function forward(layers: Layer[], input: number[], dropoutRate: number, training
         sum += layer.weights[o][i] * current[i];
       }
       pre.push(sum);
-      next.push(isLast ? sigmoid(sum) : relu(sum));
+      // last layer: sigmoid (binary) or linear→softmax (multi-class); hidden: ReLU
+      next.push(isLast ? (multiClass ? sum : sigmoid(sum)) : relu(sum));
+    }
+
+    if (isLast && multiClass) {
+      const mx = Math.max(...next);
+      let s = 0;
+      for (let o = 0; o < next.length; o++) { next[o] = Math.exp(next[o] - mx); s += next[o]; }
+      for (let o = 0; o < next.length; o++) next[o] /= s || 1;
     }
 
     // Apply dropout to hidden layers during training
@@ -138,7 +148,9 @@ export function trainNetwork(
   seed = 42
 ): TrainingResult {
   const rng = seededRandom(seed);
-  const architecture = [2, ...config.hiddenLayers, 1];
+  const numClasses = Math.max(2, config.numClasses ?? 2);
+  const multiClass = numClasses > 2;
+  const architecture = [2, ...config.hiddenLayers, multiClass ? numClasses : 1];
   const layers: Layer[] = [];
 
   for (let i = 0; i < architecture.length - 1; i++) {
@@ -174,16 +186,22 @@ export function trainNetwork(
       const input = [point.x, point.y];
       const target = point.label;
       const dropRate = (config.regType === 'dropout') ? config.dropoutRate : 0;
-      const { activations, preActivations, dropoutMasks } = forward(layers, input, dropRate, true, rng);
+      const { activations, preActivations, dropoutMasks } = forward(layers, input, dropRate, true, rng, multiClass);
 
-      const output = activations[activations.length - 1][0];
-      epochLoss += computeLoss(output, target);
-      if ((output > 0.5 ? 1 : 0) === target) correct++;
+      const outVec = activations[activations.length - 1];
+      if (multiClass) {
+        epochLoss += -Math.log(Math.max(1e-7, outVec[target]));
+        if (argmax(outVec) === target) correct++;
+      } else {
+        epochLoss += computeLoss(outVec[0], target);
+        if ((outVec[0] > 0.5 ? 1 : 0) === target) correct++;
+      }
 
-      // Backpropagation
+      // Backpropagation — softmax+cross-entropy and sigmoid+BCE share the (output − onehot) delta form
       const deltas: number[][] = [];
-      const outputDelta = output - target;
-      deltas[layers.length - 1] = [outputDelta];
+      deltas[layers.length - 1] = multiClass
+        ? outVec.map((o, k) => o - (k === target ? 1 : 0))
+        : [outVec[0] - target];
 
       for (let l = layers.length - 2; l >= 0; l--) {
         const nextLayer = layers[l + 1];
@@ -239,10 +257,15 @@ export function trainNetwork(
     let valLoss = 0;
     let valCorrect = 0;
     for (const point of valData) {
-      const { activations } = forward(layers, [point.x, point.y], 0, false, rng);
-      const output = activations[activations.length - 1][0];
-      valLoss += computeLoss(output, point.label);
-      if ((output > 0.5 ? 1 : 0) === point.label) valCorrect++;
+      const { activations } = forward(layers, [point.x, point.y], 0, false, rng, multiClass);
+      const outVec = activations[activations.length - 1];
+      if (multiClass) {
+        valLoss += -Math.log(Math.max(1e-7, outVec[point.label]));
+        if (argmax(outVec) === point.label) valCorrect++;
+      } else {
+        valLoss += computeLoss(outVec[0], point.label);
+        if ((outVec[0] > 0.5 ? 1 : 0) === point.label) valCorrect++;
+      }
     }
     const avgValLoss = valLoss / valData.length;
     const valAcc = valCorrect / valData.length;
@@ -287,14 +310,17 @@ export function predictGrid(
   const grid: number[][] = [];
   const xStep = (xRange[1] - xRange[0]) / resolution;
   const yStep = (yRange[1] - yRange[0]) / resolution;
+  // Binary nets have one output → return P(class 1); multi-class → return the argmax class index.
+  const multiClass = layers[layers.length - 1].weights.length > 1;
 
   for (let yi = 0; yi < resolution; yi++) {
     const row: number[] = [];
     for (let xi = 0; xi < resolution; xi++) {
       const x = xRange[0] + xi * xStep;
       const y = yRange[0] + yi * yStep;
-      const { activations } = forward(layers, [x, y], 0, false, rng);
-      row.push(activations[activations.length - 1][0]);
+      const { activations } = forward(layers, [x, y], 0, false, rng, multiClass);
+      const outVec = activations[activations.length - 1];
+      row.push(multiClass ? argmax(outVec) : outVec[0]);
     }
     grid.push(row);
   }

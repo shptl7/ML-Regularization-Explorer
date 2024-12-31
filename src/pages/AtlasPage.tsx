@@ -38,13 +38,14 @@ export default function AtlasPage() {
         epochs: 100,
         hiddenLayers: [16, 16],
         regType: technique,
+        numClasses: DATASETS[key].classes,
         earlyStopping: technique === 'early_stopping' ? { patience: 15 } : undefined,
       };
       const result = trainNetwork(train, val, config, 42);
       const predictions = predictGrid(result.weights, [-1.8, 1.8], [-1.8, 1.8], 50);
       const trainAcc = result.trainAccs[result.trainAccs.length - 1];
       const valAcc = result.valAccs[result.valAccs.length - 1];
-      return { key, name: DATASETS[key].name, data: all, predictions, trainAcc, valAcc };
+      return { key, name: DATASETS[key].name, data: all, predictions, trainAcc, valAcc, classes: DATASETS[key].classes };
     });
   }, [technique, lambda, dropoutRate, noise, usesLambda]);
 
@@ -103,6 +104,7 @@ export default function AtlasPage() {
                   xRange={[-1.8, 1.8]}
                   yRange={[-1.8, 1.8]}
                   title={m.name}
+                  numClasses={m.classes}
                 />
                 <div className="grid grid-cols-3 gap-2 mt-3">
                   <Stat label="Train" value={`${(m.trainAcc * 100).toFixed(0)}%`} />

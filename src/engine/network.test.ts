@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { trainNetwork, predictGrid, getAllWeights, type TrainingConfig } from './network';
-import { generateMoons } from './datasets';
+import { generateMoons, generateBlobs3 } from './datasets';
 import type { DataPoint } from './datasets';
 
 const last = <T>(a: T[]): T => a[a.length - 1];
@@ -70,5 +70,34 @@ describe('trainNetwork', () => {
       expect(v).toBeGreaterThanOrEqual(0);
       expect(v).toBeLessThanOrEqual(1);
     }
+  });
+});
+
+describe('trainNetwork (multi-class)', () => {
+  const { train, val } = splitData(generateBlobs3(240, 0.12, 42));
+
+  it('learns 3 separable clusters with softmax + cross-entropy', () => {
+    const r = trainNetwork(train, val, config({ numClasses: 3, epochs: 150 }), 42);
+    expect(last(r.trainLosses)).toBeLessThan(r.trainLosses[0]);
+    expect(last(r.trainAccs)).toBeGreaterThan(0.9);
+  });
+
+  it('predictGrid returns integer class indices in {0,1,2} for a 3-class model', () => {
+    const r = trainNetwork(train, val, config({ numClasses: 3, epochs: 80 }), 42);
+    const grid = predictGrid(r.weights, [-1.8, 1.8], [-1.8, 1.8], 16);
+    const seen = new Set<number>();
+    for (const row of grid) for (const v of row) {
+      expect(Number.isInteger(v)).toBe(true);
+      expect(v).toBeGreaterThanOrEqual(0);
+      expect(v).toBeLessThanOrEqual(2);
+      seen.add(v);
+    }
+    expect(seen.size).toBeGreaterThanOrEqual(2); // the map shows more than one class region
+  });
+
+  it('binary training is unchanged (still single-output probabilities)', () => {
+    const bin = splitData(generateMoons(200, 0.15, 42));
+    const grid = predictGrid(trainNetwork(bin.train, bin.val, config({ epochs: 30 }), 42).weights, [-1.8, 1.8], [-1.8, 1.8], 12);
+    for (const row of grid) for (const v of row) expect(v).toBeGreaterThanOrEqual(0), expect(v).toBeLessThanOrEqual(1);
   });
 });
