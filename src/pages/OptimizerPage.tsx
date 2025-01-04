@@ -1,8 +1,9 @@
 import React from 'react';
 import { Play } from 'lucide-react';
 import Slider from '../components/Slider';
-import { DATASETS, type DatasetName } from '../engine/datasets';
-import DatasetSelector from '../components/DatasetSelector';
+import { DATASETS, shuffleData, type DataPoint } from '../engine/datasets';
+import DatasetSelector, { type DatasetChoice } from '../components/DatasetSelector';
+import DrawableCanvas from '../components/DrawableCanvas';
 import { trainNetwork, predictGrid, getAllWeights } from '../engine/network';
 import { generateLRSchedule, type SchedulerType, type SchedulerConfig } from '../engine/optimizers';
 import DecisionBoundaryCanvas from '../components/DecisionBoundaryCanvas';
@@ -29,9 +30,10 @@ export default function OptimizerPage() {
   const [lambda, setLambda] = React.useState(0.01);
   const [useWeightDecay, setUseWeightDecay] = React.useState(false);
   const [isTraining, setIsTraining] = React.useState(false);
-  const [dataset, setDataset] = React.useState<DatasetName>('moons');
+  const [dataset, setDataset] = React.useState<DatasetChoice>('moons');
   const [noise, setNoise] = React.useState(0.15);
   const [nPoints, setNPoints] = React.useState(200);
+  const [customData, setCustomData] = React.useState<DataPoint[]>([]);
 
   // Generate LR schedule preview
   const scheduleConfig: SchedulerConfig = {
@@ -48,10 +50,10 @@ export default function OptimizerPage() {
 
   // Training data
   const { trainData, valData, allData } = React.useMemo(() => {
-    const data = DATASETS[dataset].generate(nPoints, noise, 42);
+    const data = dataset === 'custom' ? shuffleData(customData, 42) : DATASETS[dataset].generate(nPoints, noise, 42);
     const s = Math.max(1, Math.floor(data.length * 0.7));
     return { trainData: data.slice(0, s), valData: data.slice(s), allData: data };
-  }, [dataset, nPoints, noise]);
+  }, [dataset, nPoints, noise, customData]);
 
   // Train model
   const [results, setResults] = React.useState<{
@@ -124,11 +126,17 @@ export default function OptimizerPage() {
           <div className="space-y-4">
             <div className="glass-card rounded-xl p-4 space-y-4">
               <h3 className="text-sm font-bold text-white">Schedule Parameters</h3>
-              <DatasetSelector value={dataset} onChange={(d) => { setDataset(d); setResults(null); }} className="mt-3" />
-              <div className="space-y-2 mt-3">
-                <Slider label="Noise" value={noise} min={0.02} max={0.4} step={0.01} onChange={v => { setNoise(v); setResults(null); }} format={v => v.toFixed(2)} />
-                <Slider label="Points" value={nPoints} min={60} max={300} step={20} onChange={v => { setNPoints(v); setResults(null); }} />
-              </div>
+              <DatasetSelector value={dataset} onChange={(d) => { setDataset(d); setResults(null); }} allowCustom className="mt-3" />
+              {dataset === 'custom' ? (
+                <div className="mt-3">
+                  <DrawableCanvas data={customData} onChange={(d) => { setCustomData(d); setResults(null); }} width={240} height={200} />
+                </div>
+              ) : (
+                <div className="space-y-2 mt-3">
+                  <Slider label="Noise" value={noise} min={0.02} max={0.4} step={0.01} onChange={v => { setNoise(v); setResults(null); }} format={v => v.toFixed(2)} />
+                  <Slider label="Points" value={nPoints} min={60} max={300} step={20} onChange={v => { setNPoints(v); setResults(null); }} />
+                </div>
+              )}
               <div className="h-px bg-line" />
 
               <Slider

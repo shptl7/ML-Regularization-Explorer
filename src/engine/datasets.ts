@@ -163,3 +163,15 @@ export const DATASETS: Record<DatasetName, { name: string; generate: (n: number,
   blobs3: { name: '3-Blobs', generate: generateBlobs3, icon: '△', classes: 3 },
   spiral3: { name: '3-Spiral', generate: generateSpiral3, icon: '✳', classes: 3 },
 };
+
+// Deterministic shuffle so a hand-drawn set splits into train/val with both classes represented.
+export function shuffleData(data: DataPoint[], seed = 42): DataPoint[] {
+  const all = [...data];
+  let s = seed;
+  for (let i = all.length - 1; i > 0; i--) {
+    s = (s * 16807) % 2147483647;
+    const j = Math.floor((s / 2147483647) * (i + 1));
+    [all[i], all[j]] = [all[j], all[i]];
+  }
+  return all;
+}

@@ -2,7 +2,9 @@ import React from 'react';
 import { Play, Pause, RotateCcw, SkipForward } from 'lucide-react';
 import Slider from '../components/Slider';
 import DecisionBoundaryCanvas from '../components/DecisionBoundaryCanvas';
-import { DATASETS, type DatasetName } from '../engine/datasets';
+import { DATASETS, shuffleData, type DatasetName, type DataPoint } from '../engine/datasets';
+import DrawableCanvas from '../components/DrawableCanvas';
+import type { DatasetChoice } from '../components/DatasetSelector';
 import { trainNetwork, predictGrid, getAllWeights, type RegType } from '../engine/network';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
@@ -27,7 +29,8 @@ const REG_NAMES: Record<RegType, string> = {
 };
 
 export default function BoundaryPlayground() {
-  const [dataset, setDataset] = React.useState<DatasetName>('moons');
+  const [dataset, setDataset] = React.useState<DatasetChoice>('moons');
+  const [customData, setCustomData] = React.useState<DataPoint[]>([]);
   const [noise, setNoise] = React.useState(0.15);
   const [nPoints] = React.useState(200);
   const [regType, setRegType] = React.useState<RegType>('none');
@@ -42,7 +45,7 @@ export default function BoundaryPlayground() {
 
   // Pre-compute all epochs
   const { allData, epochSnapshots } = React.useMemo(() => {
-    const all = DATASETS[dataset].generate(nPoints, noise, 42);
+    const all = dataset === 'custom' ? shuffleData(customData, 42) : DATASETS[dataset].generate(nPoints, noise, 42);
     const split = Math.floor(all.length * 0.7);
     const train = all.slice(0, split);
     const val = all.slice(split);
@@ -91,7 +94,7 @@ export default function BoundaryPlayground() {
     }
 
     return { allData: all, epochSnapshots: snapshots };
-  }, [dataset, noise, nPoints, regType, lambda, dropoutRate, lr, hiddenSize, maxEpoch]);
+  }, [dataset, noise, nPoints, regType, lambda, dropoutRate, lr, hiddenSize, maxEpoch, customData]);
 
   // Find the closest snapshot for current epoch
   const currentSnapshot = React.useMemo(() => {
@@ -155,7 +158,7 @@ export default function BoundaryPlayground() {
             <div>
               <h3 className="text-xs font-bold text-white uppercase mb-2">Dataset</h3>
               <div className="grid grid-cols-2 gap-1">
-                {Object.entries(DATASETS).map(([key, ds]) => (
+                {Object.entries(DATASETS).filter(([, ds]) => ds.classes === 2).map(([key, ds]) => (
                   <button
                     key={key}
                     onClick={() => { setDataset(key as DatasetName); setCurrentEpoch(0); setIsPlaying(false); }}
@@ -168,7 +171,20 @@ export default function BoundaryPlayground() {
                     {ds.icon} {ds.name}
                   </button>
                 ))}
+                <button
+                  onClick={() => { setDataset('custom'); setCurrentEpoch(0); setIsPlaying(false); }}
+                  className={`px-2 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center justify-center gap-1 ${
+                    dataset === 'custom' ? 'bg-ink/10 text-ink' : 'text-dark-300 hover:text-white hover:bg-white/5'
+                  }`}
+                >
+                  ✎ Custom
+                </button>
               </div>
+              {dataset === 'custom' && (
+                <div className="mt-3">
+                  <DrawableCanvas data={customData} onChange={d => { setCustomData(d); setCurrentEpoch(0); }} width={230} height={190} />
+                </div>
+              )}
             </div>
 
             <div>

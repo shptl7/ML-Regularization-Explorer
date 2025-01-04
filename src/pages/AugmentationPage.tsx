@@ -2,8 +2,9 @@ import React from 'react';
 import { Shuffle } from 'lucide-react';
 import Slider from '../components/Slider';
 import DecisionBoundaryCanvas from '../components/DecisionBoundaryCanvas';
-import { DATASETS, type DatasetName } from '../engine/datasets';
-import DatasetSelector from '../components/DatasetSelector';
+import { DATASETS, shuffleData, type DataPoint } from '../engine/datasets';
+import DatasetSelector, { type DatasetChoice } from '../components/DatasetSelector';
+import DrawableCanvas from '../components/DrawableCanvas';
 import { augmentData, mixupData, type AugmentationType } from '../engine/augmentation';
 import { trainNetwork, predictGrid, getAllWeights } from '../engine/network';
 import WeightHistogram from '../components/WeightHistogram';
@@ -24,10 +25,14 @@ export default function AugmentationPage() {
   const [seed, setSeed] = React.useState(42);
 
   // Generate base data
-  const [dataset, setDataset] = React.useState<DatasetName>('moons');
+  const [dataset, setDataset] = React.useState<DatasetChoice>('moons');
   const [noise, setNoise] = React.useState(0.1);
   const [nPoints, setNPoints] = React.useState(100);
-  const baseData = React.useMemo(() => DATASETS[dataset].generate(nPoints, noise, 42), [dataset, nPoints, noise]);
+  const [customData, setCustomData] = React.useState<DataPoint[]>([]);
+  const baseData = React.useMemo(
+    () => (dataset === 'custom' ? shuffleData(customData, 42) : DATASETS[dataset].generate(nPoints, noise, 42)),
+    [dataset, nPoints, noise, customData]
+  );
   const split = React.useMemo(() => Math.max(1, Math.floor(baseData.length * 0.7)), [baseData]);
   const trainBase = React.useMemo(() => baseData.slice(0, split), [baseData, split]);
   const valData = React.useMemo(() => baseData.slice(split), [baseData, split]);
@@ -78,7 +83,7 @@ export default function AugmentationPage() {
         </div>
 
         <div className="flex justify-center mb-4">
-          <DatasetSelector value={dataset} onChange={setDataset} />
+          <DatasetSelector value={dataset} onChange={setDataset} allowCustom />
         </div>
 
         {/* Augmentation type selector */}
@@ -103,10 +108,16 @@ export default function AugmentationPage() {
           <div className="space-y-4">
             <div className="glass-card rounded-xl p-4">
               <h3 className="text-sm font-bold text-white mb-3">Augmentation Settings</h3>
-              <div className="space-y-2 mb-3">
-                <Slider label="Noise" value={noise} min={0.02} max={0.4} step={0.01} onChange={setNoise} format={v => v.toFixed(2)} />
-                <Slider label="Points" value={nPoints} min={60} max={200} step={20} onChange={setNPoints} />
-              </div>
+              {dataset === 'custom' ? (
+                <div className="mb-3">
+                  <DrawableCanvas data={customData} onChange={setCustomData} width={240} height={200} />
+                </div>
+              ) : (
+                <div className="space-y-2 mb-3">
+                  <Slider label="Noise" value={noise} min={0.02} max={0.4} step={0.01} onChange={setNoise} format={v => v.toFixed(2)} />
+                  <Slider label="Points" value={nPoints} min={60} max={200} step={20} onChange={setNPoints} />
+                </div>
+              )}
               
               {augType !== 'none' && augType !== 'mixup' && (
                 <Slider

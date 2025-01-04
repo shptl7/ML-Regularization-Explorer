@@ -246,12 +246,13 @@ export function trainNetwork(
       }
     }
 
-    const avgTrainLoss = epochLoss / trainData.length + computeRegLoss(layers, config);
-    const trainAcc = correct / trainData.length;
+    const n = trainData.length || 1; // divide-safe for empty/partial (e.g. mid-draw custom) sets
+    const avgTrainLoss = epochLoss / n + computeRegLoss(layers, config);
+    const trainAcc = correct / n;
     trainLosses.push(avgTrainLoss);
     trainAccs.push(trainAcc);
     // Average per-sample gradient L2 norm — a proxy for gradient flow / training health
-    gradientNorms.push(Math.sqrt(gradSumSq / trainData.length));
+    gradientNorms.push(Math.sqrt(gradSumSq / n));
 
     // Validation
     let valLoss = 0;
@@ -267,8 +268,8 @@ export function trainNetwork(
         if ((outVec[0] > 0.5 ? 1 : 0) === point.label) valCorrect++;
       }
     }
-    const avgValLoss = valLoss / valData.length;
-    const valAcc = valCorrect / valData.length;
+    const avgValLoss = valLoss / (valData.length || 1);
+    const valAcc = valCorrect / (valData.length || 1);
     valLosses.push(avgValLoss);
     valAccs.push(valAcc);
 

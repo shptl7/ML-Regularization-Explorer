@@ -3,8 +3,9 @@ import { ChevronRight, Check, X as XIcon, Info, TrendingDown, Zap } from 'lucide
 import Slider from '../components/Slider';
 import DecisionBoundaryCanvas from '../components/DecisionBoundaryCanvas';
 import WeightHistogram from '../components/WeightHistogram';
-import { DATASETS, type DatasetName } from '../engine/datasets';
-import DatasetSelector from '../components/DatasetSelector';
+import { DATASETS, shuffleData, type DataPoint } from '../engine/datasets';
+import DatasetSelector, { type DatasetChoice } from '../components/DatasetSelector';
+import DrawableCanvas from '../components/DrawableCanvas';
 import { trainNetwork, predictGrid, getAllWeights, type RegType } from '../engine/network';
 
 interface Technique {
@@ -98,19 +99,24 @@ export default function DeepDivePage() {
   const [lambda, setLambda] = React.useState(0.02);
   const [dropoutRate, setDropoutRate] = React.useState(0.3);
   const [showFormula, setShowFormula] = React.useState(true);
-  const [dataset, setDataset] = React.useState<DatasetName>('moons');
+  const [dataset, setDataset] = React.useState<DatasetChoice>('moons');
   const [noise, setNoise] = React.useState(0.15);
   const [nPoints, setNPoints] = React.useState(200);
+  const [customData, setCustomData] = React.useState<DataPoint[]>([]);
 
   const technique = TECHNIQUES.find(t => t.id === selectedId)!;
 
   // Generate comparison: no reg vs selected reg
-  const data = React.useMemo(() => DATASETS[dataset].generate(nPoints, noise, 42), [dataset, nPoints, noise]);
+  const data = React.useMemo(
+    () => (dataset === 'custom' ? shuffleData(customData, 42) : DATASETS[dataset].generate(nPoints, noise, 42)),
+    [dataset, nPoints, noise, customData]
+  );
   const split = React.useMemo(() => Math.max(1, Math.floor(data.length * 0.7)), [data]);
   const trainData = React.useMemo(() => data.slice(0, split), [data, split]);
   const valData = React.useMemo(() => data.slice(split), [data, split]);
 
   const results = React.useMemo(() => {
+    if (trainData.length < 2 || valData.length < 1) return null;
     const baseConfig = {
       learningRate: 0.1,
       lambda: 0,
@@ -258,11 +264,17 @@ export default function DeepDivePage() {
               <h3 className="text-sm font-bold text-white mb-3 flex items-center gap-2">
                 <TrendingDown size={14} /> Live Demo
               </h3>
-              <DatasetSelector value={dataset} onChange={setDataset} className="mb-3" />
-              <div className="space-y-2 mb-3">
-                <Slider label="Noise" value={noise} min={0.02} max={0.4} step={0.01} onChange={setNoise} format={v => v.toFixed(2)} />
-                <Slider label="Points" value={nPoints} min={60} max={300} step={20} onChange={setNPoints} />
-              </div>
+              <DatasetSelector value={dataset} onChange={setDataset} allowCustom className="mb-3" />
+              {dataset === 'custom' ? (
+                <div className="mb-3">
+                  <DrawableCanvas data={customData} onChange={setCustomData} width={252} height={200} />
+                </div>
+              ) : (
+                <div className="space-y-2 mb-3">
+                  <Slider label="Noise" value={noise} min={0.02} max={0.4} step={0.01} onChange={setNoise} format={v => v.toFixed(2)} />
+                  <Slider label="Points" value={nPoints} min={60} max={300} step={20} onChange={setNPoints} />
+                </div>
+              )}
               {(selectedId === 'l1' || selectedId === 'l2' || selectedId === 'elasticnet' || selectedId === 'weight_decay') && (
                 <Slider
                   label="λ (strength)"
@@ -294,6 +306,7 @@ export default function DeepDivePage() {
               )}
             </div>
 
+            {results ? (<>
             {/* No Reg vs With Reg */}
             <div className="glass-card rounded-xl p-4">
               <div className="text-xs font-medium text-orange-400 mb-2">❌ No Regularization</div>
@@ -347,6 +360,11 @@ export default function DeepDivePage() {
                 />
               </div>
             </div>
+            </>) : (
+              <div className="glass-card rounded-xl p-6 text-center text-sm text-ink-soft">
+                Draw a few points of each class on the canvas to train.
+              </div>
+            )}
           </div>
         </div>
       </div>
