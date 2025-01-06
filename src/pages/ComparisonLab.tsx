@@ -9,7 +9,8 @@ import ArchitectureEditor from '../components/ArchitectureEditor';
 import DrawableCanvas from '../components/DrawableCanvas';
 import GradientFlowChart from '../components/GradientFlowChart';
 import { DATASETS, type DatasetName, type DataPoint } from '../engine/datasets';
-import { trainNetwork, predictGrid, getAllWeights, type RegType, type TrainingResult } from '../engine/network';
+import { trainNetwork, predictGrid, getAllWeights, classify, type RegType, type TrainingResult } from '../engine/network';
+import ConfusionMatrix from '../components/ConfusionMatrix';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
 type DatasetChoice = DatasetName | 'custom';
@@ -497,6 +498,13 @@ export default function ComparisonLab() {
                     </div>
                   );
                 })()}
+
+                {/* Per-class metrics */}
+                {result && (
+                  <div className="px-3 pb-3 border-t border-white/5 pt-3">
+                    <ConfusionMatrix predicted={classify(result.weights, valData)} actual={valData.map(p => p.label)} numClasses={nClasses} />
+                  </div>
+                )}
 
                 {/* Gradient flow */}
                 {result && result.gradientNorms.length > 0 && (

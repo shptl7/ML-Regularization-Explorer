@@ -328,6 +328,17 @@ export function predictGrid(
   return grid;
 }
 
+// Predicted class per point (binary: threshold at 0.5; multi-class: argmax of softmax).
+export function classify(layers: Layer[], points: { x: number; y: number }[]): number[] {
+  const rng = seededRandom(0);
+  const multiClass = layers[layers.length - 1].weights.length > 1;
+  return points.map(p => {
+    const { activations } = forward(layers, [p.x, p.y], 0, false, rng, multiClass);
+    const out = activations[activations.length - 1];
+    return multiClass ? argmax(out) : (out[0] > 0.5 ? 1 : 0);
+  });
+}
+
 export function getAllWeights(layers: Layer[]): number[] {
   const weights: number[] = [];
   for (const layer of layers) {
