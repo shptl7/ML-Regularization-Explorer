@@ -2,7 +2,7 @@ import React from 'react';
 import DecisionBoundaryCanvas from '../components/DecisionBoundaryCanvas';
 import Slider from '../components/Slider';
 import { DATASETS, type DatasetName } from '../engine/datasets';
-import { trainNetwork, predictGrid, type RegType } from '../engine/network';
+import { trainNetwork, predictGridWithConfidence, type RegType } from '../engine/network';
 
 const TECHNIQUES: { id: RegType; name: string }[] = [
   { id: 'none', name: 'No Reg' },
@@ -42,10 +42,10 @@ export default function AtlasPage() {
         earlyStopping: technique === 'early_stopping' ? { patience: 15 } : undefined,
       };
       const result = trainNetwork(train, val, config, 42);
-      const predictions = predictGrid(result.weights, [-1.8, 1.8], [-1.8, 1.8], 50);
+      const { cls, conf } = predictGridWithConfidence(result.weights, [-1.8, 1.8], [-1.8, 1.8], 50);
       const trainAcc = result.trainAccs[result.trainAccs.length - 1];
       const valAcc = result.valAccs[result.valAccs.length - 1];
-      return { key, name: DATASETS[key].name, data: all, predictions, trainAcc, valAcc, classes: DATASETS[key].classes };
+      return { key, name: DATASETS[key].name, data: all, predictions: cls, confidence: conf, trainAcc, valAcc, classes: DATASETS[key].classes };
     });
   }, [technique, lambda, dropoutRate, noise, usesLambda]);
 
@@ -105,6 +105,7 @@ export default function AtlasPage() {
                   yRange={[-1.8, 1.8]}
                   title={m.name}
                   numClasses={m.classes}
+                  confidence={m.confidence}
                 />
                 <div className="grid grid-cols-3 gap-2 mt-3">
                   <Stat label="Train" value={`${(m.trainAcc * 100).toFixed(0)}%`} />

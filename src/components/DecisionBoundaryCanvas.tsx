@@ -15,6 +15,7 @@ interface Props {
   title?: string;
   showLegend?: boolean;
   numClasses?: number;
+  confidence?: number[][];
 }
 
 export default function DecisionBoundaryCanvas({
@@ -27,6 +28,7 @@ export default function DecisionBoundaryCanvas({
   title,
   showLegend = false,
   numClasses = 2,
+  confidence,
 }: Props) {
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
 
@@ -70,7 +72,8 @@ export default function DecisionBoundaryCanvas({
           for (let xi = 0; xi < res; xi++) {
             const cls = Math.round(predictions[yi][xi]) % CLASS_COLORS.length;
             const [r, g, b] = hexToRgb(CLASS_COLORS[cls]);
-            ctx.fillStyle = `rgba(${r},${g},${b},0.20)`;
+            const a = confidence ? 0.05 + 0.28 * confidence[yi][xi] : 0.2;
+            ctx.fillStyle = `rgba(${r},${g},${b},${a})`;
             ctx.fillRect(xi * cellW, yi * cellH, cellW + 0.5, cellH + 0.5);
           }
         }
@@ -94,7 +97,8 @@ export default function DecisionBoundaryCanvas({
             const r = Math.round(p * 196 + (1 - p) * 122);
             const g = Math.round(p * 106 + (1 - p) * 155);
             const b = Math.round(p * 74 + (1 - p) * 118);
-            ctx.fillStyle = `rgba(${r},${g},${b},0.24)`;
+            const a = confidence ? 0.05 + 0.28 * confidence[yi][xi] : 0.24;
+            ctx.fillStyle = `rgba(${r},${g},${b},${a})`;
             ctx.fillRect(xi * cellW, yi * cellH, cellW + 0.5, cellH + 0.5);
           }
         }
@@ -166,7 +170,7 @@ export default function DecisionBoundaryCanvas({
       canvas.animate([{ opacity: 0.55 }, { opacity: 1 }], { duration: 420, easing: 'ease-out' });
     }
 
-  }, [data, predictions, width, height, xRange, yRange, numClasses]);
+  }, [data, predictions, width, height, xRange, yRange, numClasses, confidence]);
 
   const exportPNG = () => {
     const c = canvasRef.current;

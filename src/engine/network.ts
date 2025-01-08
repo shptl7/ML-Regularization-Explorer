@@ -339,6 +339,45 @@ export function classify(layers: Layer[], points: { x: number; y: number }[]): n
   });
 }
 
+// Like predictGrid but also returns a per-cell certainty in [0,1] (0 = right on the boundary).
+export function predictGridWithConfidence(
+  layers: Layer[],
+  xRange: [number, number],
+  yRange: [number, number],
+  resolution: number
+): { cls: number[][]; conf: number[][] } {
+  const rng = seededRandom(0);
+  const multiClass = layers[layers.length - 1].weights.length > 1;
+  const nClasses = layers[layers.length - 1].weights.length;
+  const cls: number[][] = [];
+  const conf: number[][] = [];
+  const xStep = (xRange[1] - xRange[0]) / resolution;
+  const yStep = (yRange[1] - yRange[0]) / resolution;
+
+  for (let yi = 0; yi < resolution; yi++) {
+    const rc: number[] = [];
+    const rf: number[] = [];
+    for (let xi = 0; xi < resolution; xi++) {
+      const x = xRange[0] + xi * xStep;
+      const y = yRange[0] + yi * yStep;
+      const { activations } = forward(layers, [x, y], 0, false, rng, multiClass);
+      const out = activations[activations.length - 1];
+      if (multiClass) {
+        const c = argmax(out);
+        rc.push(c);
+        rf.push(Math.max(0, Math.min(1, (out[c] * nClasses - 1) / (nClasses - 1))));
+      } else {
+        const p = out[0];
+        rc.push(p > 0.5 ? 1 : 0);
+        rf.push(Math.abs(p - 0.5) * 2);
+      }
+    }
+    cls.push(rc);
+    conf.push(rf);
+  }
+  return { cls, conf };
+}
+
 export function getAllWeights(layers: Layer[]): number[] {
   const weights: number[] = [];
   for (const layer of layers) {

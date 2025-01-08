@@ -9,7 +9,7 @@ import ArchitectureEditor from '../components/ArchitectureEditor';
 import DrawableCanvas from '../components/DrawableCanvas';
 import GradientFlowChart from '../components/GradientFlowChart';
 import { DATASETS, type DatasetName, type DataPoint } from '../engine/datasets';
-import { trainNetwork, predictGrid, getAllWeights, classify, type RegType, type TrainingResult } from '../engine/network';
+import { trainNetwork, predictGridWithConfidence, getAllWeights, classify, type RegType, type TrainingResult } from '../engine/network';
 import ConfusionMatrix from '../components/ConfusionMatrix';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
@@ -54,7 +54,7 @@ export default function ComparisonLab() {
     { regType: 'dropout', lambda: 0.01, dropoutRate: 0.3, l1Ratio: 0.5 },
   ]);
 
-  const [results, setResults] = React.useState<(TrainingResult & { predictions: number[][] })[] | null>(null);
+  const [results, setResults] = React.useState<(TrainingResult & { predictions: number[][]; confidence: number[][] })[] | null>(null);
   const [isTraining, setIsTraining] = React.useState(false);
   const [liveEpoch, setLiveEpoch] = React.useState(0);
   const runIdRef = React.useRef(0);
@@ -105,8 +105,8 @@ export default function ComparisonLab() {
     const computeAt = (ep: number) =>
       activeSlots.map((_, i) => {
         const result = trainNetwork(trainData, valData, { ...configs[i], epochs: ep }, 42 + i);
-        const predictions = predictGrid(result.weights, [-1.8, 1.8], [-1.8, 1.8], 50);
-        return { ...result, predictions };
+        const { cls, conf } = predictGridWithConfidence(result.weights, [-1.8, 1.8], [-1.8, 1.8], 50);
+        return { ...result, predictions: cls, confidence: conf };
       });
 
     const runId = ++runIdRef.current;
@@ -428,6 +428,7 @@ export default function ComparisonLab() {
                     xRange={[-1.8, 1.8]}
                     yRange={[-1.8, 1.8]}
                     numClasses={nClasses}
+                    confidence={result?.confidence}
                   />
                 </div>
 
