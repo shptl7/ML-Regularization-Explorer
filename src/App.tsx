@@ -13,6 +13,7 @@ import OptimizerPage from './pages/OptimizerPage';
 import TutorialPage from './pages/TutorialPage';
 import ChallengePage from './pages/ChallengePage';
 import AtlasPage from './pages/AtlasPage';
+import WelcomeTour from './components/WelcomeTour';
 import { useKeyboardShortcuts } from './hooks/useKeyboard';
 import { useProgress } from './hooks/useProgress';
 
@@ -94,6 +95,8 @@ export default function App() {
           Press <kbd className="px-1 py-0.5 bg-dark-600 rounded text-[10px] font-mono mx-1">?</kbd> for shortcuts
         </button>
       </div>
+
+      <WelcomeTour onGetStarted={() => navigate('comparison')} />
     </div>
   );
 }
