@@ -103,6 +103,8 @@ export default function DeepDivePage() {
   const [noise, setNoise] = React.useState(0.15);
   const [nPoints, setNPoints] = React.useState(200);
   const [customData, setCustomData] = React.useState<DataPoint[]>([]);
+  const [sweeping, setSweeping] = React.useState(false);
+  const sweepRef = React.useRef<number | undefined>(undefined);
 
   const technique = TECHNIQUES.find(t => t.id === selectedId)!;
 
@@ -143,6 +145,28 @@ export default function DeepDivePage() {
       withReg: { ...withReg, predictions: predictGrid(withReg.weights, [-1.8, 1.8], [-1.8, 1.8], 50) },
     };
   }, [selectedId, lambda, dropoutRate, trainData, valData]);
+
+  const usesLambda = selectedId === 'l1' || selectedId === 'l2' || selectedId === 'elasticnet' || selectedId === 'weight_decay';
+
+  // Animate λ from 0 → max: the boundary smooths, weights shrink, sparsity climbs live.
+  const runSweep = () => {
+    setSweeping(true);
+    const LMIN = 0.001;
+    const LMAX = 0.1;
+    const STEPS = 28;
+    let i = 0;
+    window.clearInterval(sweepRef.current);
+    setLambda(LMIN);
+    sweepRef.current = window.setInterval(() => {
+      i += 1;
+      setLambda(Math.min(LMAX, LMIN + (LMAX - LMIN) * (i / STEPS)));
+      if (i >= STEPS) {
+        window.clearInterval(sweepRef.current);
+        setSweeping(false);
+      }
+    }, 90);
+  };
+  React.useEffect(() => () => window.clearInterval(sweepRef.current), []);
 
   return (
     <div className="pt-16 min-h-screen px-4 pb-8">
@@ -286,6 +310,16 @@ export default function DeepDivePage() {
                   format={v => v.toFixed(3)}
                   color={technique.color}
                 />
+              )}
+              {usesLambda && (
+                <button
+                  onClick={runSweep}
+                  disabled={sweeping}
+                  className="btn w-full mt-2 flex items-center justify-center gap-1.5 disabled:opacity-50"
+                  style={{ fontSize: 12, padding: '7px 12px' }}
+                >
+                  {sweeping ? 'Sweeping λ…' : 'Sweep λ (0 → max)'}
+                </button>
               )}
               {selectedId === 'dropout' && (
                 <Slider
