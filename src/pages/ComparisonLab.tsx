@@ -5,6 +5,8 @@ import DecisionBoundaryCanvas from '../components/DecisionBoundaryCanvas';
 import WeightHistogram from '../components/WeightHistogram';
 import PresetGallery from '../components/PresetGallery';
 import ExportButton from '../components/ExportButton';
+import CodeExport from '../components/CodeExport';
+import type { PyConfig } from '../engine/pytorch';
 import ArchitectureEditor from '../components/ArchitectureEditor';
 import DrawableCanvas from '../components/DrawableCanvas';
 import GradientFlowChart from '../components/GradientFlowChart';
@@ -80,6 +82,10 @@ export default function ComparisonLab() {
 
   const allData = React.useMemo(() => [...trainData, ...valData], [trainData, valData]);
   const nClasses = dataset !== 'custom' ? DATASETS[dataset].classes : 2;
+  const pyConfigs = slots.slice(0, numSlots).map(s => ({
+    name: REG_OPTIONS.find(o => o.id === s.regType)!.name,
+    cfg: { hiddenLayers, lr, epochs, numClasses: nClasses, regType: s.regType, lambda: s.lambda, dropoutRate: s.dropoutRate, l1Ratio: s.l1Ratio } as PyConfig,
+  }));
 
   const runTraining = React.useCallback(() => {
     // Need enough data to train (relevant for the custom drawing mode)
@@ -274,6 +280,8 @@ export default function ComparisonLab() {
 
             {/* Export current comparison */}
             <ExportButton data={exportData} filename="regularization-comparison" />
+
+            <CodeExport configs={pyConfigs} />
 
             {/* Slots count */}
             <div className="flex items-center gap-2">
