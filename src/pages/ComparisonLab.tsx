@@ -11,7 +11,9 @@ import ArchitectureEditor from '../components/ArchitectureEditor';
 import DrawableCanvas from '../components/DrawableCanvas';
 import GradientFlowChart from '../components/GradientFlowChart';
 import { DATASETS, type DatasetName, type DataPoint } from '../engine/datasets';
-import { trainNetwork, predictGridWithConfidence, getAllWeights, classify, type RegType, type TrainingResult } from '../engine/network';
+import { getAllWeights, classify, type RegType, type TrainingResult } from '../engine/network';
+import TrainerWorker from '../engine/trainer.worker?worker&inline';
+import type { TrainResult } from '../engine/trainer.worker';
 import ConfusionMatrix from '../components/ConfusionMatrix';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
@@ -60,6 +62,8 @@ export default function ComparisonLab() {
   const [isTraining, setIsTraining] = React.useState(false);
   const [liveEpoch, setLiveEpoch] = React.useState(0);
   const runIdRef = React.useRef(0);
+  const workersRef = React.useRef<Worker[]>([]);
+  const onResultRef = React.useRef<((m: TrainResult) => void) | null>(null);
 
   // Generate data (or use the custom drawn dataset)
   const { trainData, valData } = React.useMemo(() => {
@@ -93,6 +97,8 @@ export default function ComparisonLab() {
       setResults(null);
       return;
     }
+    const pool = workersRef.current;
+    if (!pool.length) return; // workers not ready yet
 
     const activeSlots = slots.slice(0, numSlots);
     const configs = activeSlots.map(slot => ({
@@ -107,46 +113,64 @@ export default function ComparisonLab() {
       earlyStopping: slot.regType === 'early_stopping' ? { patience: 15 } : undefined,
     }));
 
-    // Train every model up to `ep` epochs and project its decision boundary
-    const computeAt = (ep: number) =>
-      activeSlots.map((_, i) => {
-        const result = trainNetwork(trainData, valData, { ...configs[i], epochs: ep }, 42 + i);
-        const { cls, conf } = predictGridWithConfidence(result.weights, [-1.8, 1.8], [-1.8, 1.8], 50);
-        return { ...result, predictions: cls, confidence: conf };
-      });
-
     const runId = ++runIdRef.current;
     setIsTraining(true);
+    setLiveEpoch(0);
 
+    // ~20 checkpoints so boundaries + curves visibly settle (skipped for reduced motion)
     const reduceMotion = typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduceMotion || epochs <= 1) {
-      setResults(computeAt(epochs));
-      setLiveEpoch(epochs);
-      setIsTraining(false);
-      return;
+    let checkpoints: number[] | undefined;
+    if (!reduceMotion && epochs > 1) {
+      const steps = Math.min(20, epochs);
+      checkpoints = [];
+      for (let s = 1; s <= steps; s++) {
+        const ep = Math.max(1, Math.round((epochs * s) / steps));
+        if (checkpoints[checkpoints.length - 1] !== ep) checkpoints.push(ep);
+      }
     }
 
-    // Step through ~20 checkpoints so boundaries + curves visibly settle as training runs
-    const steps = Math.min(20, epochs);
-    const checkpoints: number[] = [];
-    for (let s = 1; s <= steps; s++) {
-      const ep = Math.max(1, Math.round((epochs * s) / steps));
-      if (checkpoints[checkpoints.length - 1] !== ep) checkpoints.push(ep);
-    }
-
-    let idx = 0;
-    const tick = () => {
-      if (runId !== runIdRef.current) return; // a newer run superseded this one
-      const ep = checkpoints[idx];
-      setResults(computeAt(ep));
-      setLiveEpoch(ep);
-      idx++;
-      if (idx < checkpoints.length) setTimeout(tick, 16);
-      else setIsTraining(false);
+    // Results stream back from the worker pool (one worker per slot) — the UI never blocks.
+    let maxEp = 0;
+    let finals = 0;
+    const needed = activeSlots.length;
+    onResultRef.current = (msg: TrainResult) => {
+      if (runIdRef.current !== runId) return; // a newer run superseded this one
+      const i = Number(msg.id);
+      setResults(prev => {
+        const next = prev ? prev.slice() : [];
+        next[i] = { ...msg.result, predictions: msg.cls, confidence: msg.conf };
+        return next;
+      });
+      if (msg.ep > maxEp) { maxEp = msg.ep; setLiveEpoch(maxEp); }
+      if (msg.final) { finals += 1; if (finals >= needed) setIsTraining(false); }
     };
-    setTimeout(tick, 16);
+
+    activeSlots.forEach((_, i) => {
+      pool[i].postMessage({
+        id: String(i),
+        train: trainData,
+        val: valData,
+        config: configs[i],
+        seed: 42 + i,
+        bounds: [-1.8, 1.8, -1.8, 1.8],
+        resolution: 50,
+        checkpoints,
+      });
+    });
   }, [slots, numSlots, trainData, valData, lr, epochs, hiddenLayers, nClasses]);
+
+  // A small pool of trainers (one per slot) lives for the page's lifetime.
+  React.useEffect(() => {
+    const pool: Worker[] = [];
+    for (let i = 0; i < 4; i++) {
+      const w = new TrainerWorker();
+      w.onmessage = (e: MessageEvent<TrainResult>) => onResultRef.current?.(e.data);
+      pool.push(w);
+    }
+    workersRef.current = pool;
+    return () => { pool.forEach(w => w.terminate()); workersRef.current = []; };
+  }, []);
 
   // Apply a preset from the gallery: update global controls + the first slot's technique
   const applyPreset = React.useCallback((config: Record<string, any>) => {
