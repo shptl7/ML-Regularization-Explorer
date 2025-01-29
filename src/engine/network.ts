@@ -12,6 +12,7 @@ export interface TrainingConfig {
   hiddenLayers: number[];
   regType: RegType;
   numClasses?: number; // 2 = binary (default, sigmoid+BCE); 3+ = multi-class (softmax+cross-entropy)
+  optimizer?: 'sgd' | 'adam' | 'adamw';
   earlyStopping?: { patience: number };
 }
 
@@ -32,6 +33,9 @@ function relu(x: number): number { return Math.max(0, x); }
 function reluDeriv(x: number): number { return x > 0 ? 1 : 0; }
 function sigmoid(x: number): number { return 1 / (1 + Math.exp(-Math.max(-500, Math.min(500, x)))); }
 function argmax(v: number[]): number { let bi = 0; for (let i = 1; i < v.length; i++) if (v[i] > v[bi]) bi = i; return bi; }
+const ADAM_B1 = 0.9;
+const ADAM_B2 = 0.999;
+const ADAM_EPS = 1e-8;
 
 export interface TrainingResult {
   trainLosses: number[];
@@ -157,6 +161,15 @@ export function trainNetwork(
     layers.push(initLayer(architecture[i], architecture[i + 1], rng));
   }
 
+  // Optimizer state (only allocated for adaptive optimizers)
+  const optimizer = config.optimizer ?? 'sgd';
+  const adaptive = optimizer === 'adam' || optimizer === 'adamw';
+  const mW = adaptive ? layers.map(L => L.weights.map(r => r.map(() => 0))) : [];
+  const vW = adaptive ? layers.map(L => L.weights.map(r => r.map(() => 0))) : [];
+  const mB = adaptive ? layers.map(L => L.biases.map(() => 0)) : [];
+  const vB = adaptive ? layers.map(L => L.biases.map(() => 0)) : [];
+  let adamT = 0;
+
   const trainLosses: number[] = [];
   const valLosses: number[] = [];
   const trainAccs: number[] = [];
@@ -218,30 +231,56 @@ export function trainNetwork(
         deltas[l] = delta;
       }
 
-      // Update weights
+      // Update weights (SGD, Adam, or AdamW)
       const lr = config.learningRate;
-      for (let l = 0; l < layers.length; l++) {
-        for (let o = 0; o < layers[l].weights.length; o++) {
-          for (let i = 0; i < layers[l].weights[o].length; i++) {
-            let grad = deltas[l][o] * activations[l][i];
-            gradSumSq += grad * grad; // track raw (data-loss) gradient magnitude
+      if (adaptive) adamT += 1;
+      const bc1 = adaptive ? 1 - Math.pow(ADAM_B1, adamT) : 1;
+      const bc2 = adaptive ? 1 - Math.pow(ADAM_B2, adamT) : 1;
+      // AdamW decouples L2/weight-decay from the gradient (the L2-with-Adam fix)
+      const decoupledDecay =
+        config.regType === 'weight_decay' || (config.regType === 'l2' && optimizer === 'adamw');
 
-            // Add regularization gradient
-            const w = layers[l].weights[o][i];
+      for (let l = 0; l < layers.length; l++) {
+        const wl = layers[l].weights;
+        for (let o = 0; o < wl.length; o++) {
+          const wRow = wl[o];
+          for (let i = 0; i < wRow.length; i++) {
+            const w = wRow[i];
+            let grad = deltas[l][o] * activations[l][i];
+            gradSumSq += grad * grad; // raw (data-loss) gradient magnitude
+
+            // regularization gradient (coupled); L2 is decoupled under AdamW instead
             if (config.regType === 'l1') {
               grad += config.lambda * Math.sign(w);
-            } else if (config.regType === 'l2') {
+            } else if (config.regType === 'l2' && optimizer !== 'adamw') {
               grad += config.lambda * w;
-            } else if (config.regType === 'weight_decay') {
-              // Weight decay is applied directly to weight, not to gradient
-              layers[l].weights[o][i] *= (1 - lr * config.lambda);
             } else if (config.regType === 'elasticnet') {
               grad += config.lambda * (config.l1Ratio * Math.sign(w) + (1 - config.l1Ratio) * w);
             }
 
-            layers[l].weights[o][i] -= lr * grad;
+            if (adaptive) {
+              const m = ADAM_B1 * mW[l][o][i] + (1 - ADAM_B1) * grad;
+              const v = ADAM_B2 * vW[l][o][i] + (1 - ADAM_B2) * grad * grad;
+              mW[l][o][i] = m;
+              vW[l][o][i] = v;
+              wRow[i] = w - lr * (m / bc1) / (Math.sqrt(v / bc2) + ADAM_EPS);
+            } else {
+              wRow[i] = w - lr * grad;
+            }
+
+            if (decoupledDecay) wRow[i] *= (1 - lr * config.lambda);
           }
-          layers[l].biases[o] -= lr * deltas[l][o];
+
+          const gB = deltas[l][o];
+          if (adaptive) {
+            const m = ADAM_B1 * mB[l][o] + (1 - ADAM_B1) * gB;
+            const v = ADAM_B2 * vB[l][o] + (1 - ADAM_B2) * gB * gB;
+            mB[l][o] = m;
+            vB[l][o] = v;
+            layers[l].biases[o] -= lr * (m / bc1) / (Math.sqrt(v / bc2) + ADAM_EPS);
+          } else {
+            layers[l].biases[o] -= lr * gB;
+          }
         }
       }
     }

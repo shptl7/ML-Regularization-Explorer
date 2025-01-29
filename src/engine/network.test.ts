@@ -55,6 +55,20 @@ describe('trainNetwork', () => {
     expect(r.trainLosses).toHaveLength(r.epoch);
   });
 
+  it('Adam and AdamW optimizers also reduce loss and reach high accuracy', () => {
+    for (const optimizer of ['adam', 'adamw'] as const) {
+      const r = trainNetwork(train, val, config({ optimizer, learningRate: 0.02, epochs: 120 }), 42);
+      expect(last(r.trainLosses)).toBeLessThan(r.trainLosses[0]);
+      expect(last(r.trainAccs)).toBeGreaterThan(0.85);
+    }
+  });
+
+  it('SGD remains the default (unchanged) when no optimizer is given', () => {
+    const a = trainNetwork(train, val, config({ epochs: 30 }), 5);
+    const b = trainNetwork(train, val, config({ optimizer: 'sgd', epochs: 30 }), 5);
+    expect(getAllWeights(a.weights)).toEqual(getAllWeights(b.weights));
+  });
+
   it('is deterministic for a fixed seed', () => {
     const a = trainNetwork(train, val, config({ epochs: 30 }), 7);
     const b = trainNetwork(train, val, config({ epochs: 30 }), 7);

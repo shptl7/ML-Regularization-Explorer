@@ -45,6 +45,7 @@ export default function ComparisonLab() {
   const [nPoints, setNPoints] = React.useState(200);
   const [epochs, setEpochs] = React.useState(100);
   const [lr, setLr] = React.useState(0.1);
+  const [optimizer, setOptimizer] = React.useState<'sgd' | 'adam' | 'adamw'>('sgd');
   const [hiddenLayers, setHiddenLayers] = React.useState<number[]>([16, 16]);
   const [numSlots, setNumSlots] = React.useState(3);
   const [showSettings, setShowSettings] = React.useState(false);
@@ -88,7 +89,7 @@ export default function ComparisonLab() {
   const nClasses = dataset !== 'custom' ? DATASETS[dataset].classes : 2;
   const pyConfigs = slots.slice(0, numSlots).map(s => ({
     name: REG_OPTIONS.find(o => o.id === s.regType)!.name,
-    cfg: { hiddenLayers, lr, epochs, numClasses: nClasses, regType: s.regType, lambda: s.lambda, dropoutRate: s.dropoutRate, l1Ratio: s.l1Ratio } as PyConfig,
+    cfg: { hiddenLayers, lr, epochs, numClasses: nClasses, regType: s.regType, lambda: s.lambda, dropoutRate: s.dropoutRate, l1Ratio: s.l1Ratio, optimizer } as PyConfig,
   }));
 
   const runTraining = React.useCallback(() => {
@@ -110,6 +111,7 @@ export default function ComparisonLab() {
       hiddenLayers,
       regType: slot.regType,
       numClasses: nClasses,
+      optimizer,
       earlyStopping: slot.regType === 'early_stopping' ? { patience: 15 } : undefined,
     }));
 
@@ -158,7 +160,7 @@ export default function ComparisonLab() {
         checkpoints,
       });
     });
-  }, [slots, numSlots, trainData, valData, lr, epochs, hiddenLayers, nClasses]);
+  }, [slots, numSlots, trainData, valData, lr, epochs, hiddenLayers, nClasses, optimizer]);
 
   // A small pool of trainers (one per slot) lives for the page's lifetime.
   React.useEffect(() => {
@@ -355,6 +357,24 @@ export default function ComparisonLab() {
                 <Slider label="Epochs" value={epochs} min={20} max={300} step={10} onChange={setEpochs} />
                 <Slider label="Learning Rate" value={lr} min={0.01} max={0.5} step={0.01} onChange={setLr} format={v => v.toFixed(2)} color="cyan" />
               </div>
+              <div className="flex items-center gap-3 border-t border-white/5 pt-4">
+                <span className="caption">Optimizer</span>
+                <div className="flex gap-1">
+                  {(['sgd', 'adam', 'adamw'] as const).map(o => (
+                    <button
+                      key={o}
+                      onClick={() => setOptimizer(o)}
+                      aria-pressed={optimizer === o}
+                      className={`px-3 py-1 rounded-sm text-xs font-medium transition-all ${
+                        optimizer === o ? 'bg-ink text-paper' : 'text-ink-soft hover:text-ink hover:bg-line/60 border border-line'
+                      }`}
+                    >
+                      {o.toUpperCase()}
+                    </button>
+                  ))}
+                </div>
+                <span className="text-[11px] text-ink-soft">Try L2 with Adam vs AdamW</span>
+              </div>
               <div className="border-t border-white/5 pt-4">
                 <ArchitectureEditor layers={hiddenLayers} onChange={setHiddenLayers} />
               </div>
@@ -461,6 +481,11 @@ export default function ComparisonLab() {
                     yRange={[-1.8, 1.8]}
                     numClasses={nClasses}
                     confidence={result?.confidence}
+                    ariaLabel={
+                      result
+                        ? `${regOpt.name}: decision boundary, validation accuracy ${(result.valAccs[result.valAccs.length - 1] * 100).toFixed(0)} percent, ${nClasses} classes`
+                        : `${regOpt.name}: not yet trained`
+                    }
                   />
                 </div>
 
@@ -559,7 +584,7 @@ export default function ComparisonLab() {
               <div>
                 <div className="text-xs font-medium text-dark-200 mb-2">Training Loss</div>
                 <ResponsiveContainer width="100%" height={220}>
-                  <LineChart data={lossChartData}>
+                  <LineChart data={lossChartData} accessibilityLayer>
                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(46,64,87,0.10)" />
                     <XAxis dataKey="epoch" tick={{ fontSize: 10, fill: '#5a554c' }} />
                     <YAxis tick={{ fontSize: 10, fill: '#5a554c' }} />
@@ -589,7 +614,7 @@ export default function ComparisonLab() {
               <div>
                 <div className="text-xs font-medium text-dark-200 mb-2">Validation Loss</div>
                 <ResponsiveContainer width="100%" height={220}>
-                  <LineChart data={lossChartData}>
+                  <LineChart data={lossChartData} accessibilityLayer>
                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(46,64,87,0.10)" />
                     <XAxis dataKey="epoch" tick={{ fontSize: 10, fill: '#5a554c' }} />
                     <YAxis tick={{ fontSize: 10, fill: '#5a554c' }} />

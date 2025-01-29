@@ -9,6 +9,7 @@ export interface PyConfig {
   lambda: number;
   dropoutRate: number;
   l1Ratio: number;
+  optimizer: 'sgd' | 'adam' | 'adamw';
 }
 
 // Generate a runnable PyTorch equivalent of the current architecture + regularizer.
@@ -29,6 +30,7 @@ export function toPyTorch(c: PyConfig): string {
   }
 
   const loss = multi ? 'nn.CrossEntropyLoss()' : 'nn.BCEWithLogitsLoss()';
+  const optName = c.optimizer === 'adam' ? 'Adam' : c.optimizer === 'adamw' ? 'AdamW' : 'SGD';
   const weightDecay = c.regType === 'l2' || c.regType === 'weight_decay' ? `, weight_decay=${c.lambda}` : '';
   const l1Active = c.regType === 'l1' || c.regType === 'elasticnet';
   const l1coef = c.regType === 'elasticnet' ? +(c.lambda * c.l1Ratio).toFixed(6) : c.lambda;
@@ -51,13 +53,13 @@ export function toPyTorch(c: PyConfig): string {
   return `import torch
 import torch.nn as nn
 
-# ${c.regType.replace(/_/g, ' ')} · hidden ${c.hiddenLayers.join('-')} · ${c.numClasses} classes
+# ${optName} · ${c.regType.replace(/_/g, ' ')} · hidden ${c.hiddenLayers.join('-')} · ${c.numClasses} classes
 model = nn.Sequential(
 ${layers.join('\n')}
 )
 
 criterion = ${loss}
-optimizer = torch.optim.SGD(model.parameters(), lr=${c.lr}${weightDecay})
+optimizer = torch.optim.${optName}(model.parameters(), lr=${c.lr}${weightDecay})
 ${earlyNote}
 X, y = ...  # your 2-D points and labels; ${targetNote}
 
