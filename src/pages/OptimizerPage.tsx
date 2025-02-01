@@ -276,7 +276,7 @@ export default function OptimizerPage() {
             <div className="glass-card rounded-xl p-4">
               <div className="text-xs font-medium text-dark-200 mb-2">Learning Rate Schedule</div>
               <ResponsiveContainer width="100%" height={180}>
-                <LineChart data={lrChartData}>
+                <LineChart data={lrChartData} accessibilityLayer>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(46,64,87,0.10)" />
                   <XAxis dataKey="epoch" tick={{ fontSize: 10, fill: '#5a554c' }} />
                   <YAxis tick={{ fontSize: 10, fill: '#5a554c' }} tickFormatter={v => v.toFixed(3)} />
@@ -296,7 +296,7 @@ export default function OptimizerPage() {
                   <div className="glass-card rounded-xl p-4">
                     <div className="text-xs font-medium text-dark-200 mb-2">Loss Curves</div>
                     <ResponsiveContainer width="100%" height={160}>
-                      <LineChart data={lossChartData}>
+                      <LineChart data={lossChartData} accessibilityLayer>
                         <CartesianGrid strokeDasharray="3 3" stroke="rgba(46,64,87,0.10)" />
                         <XAxis dataKey="epoch" tick={{ fontSize: 9, fill: '#5a554c' }} />
                         <YAxis tick={{ fontSize: 9, fill: '#5a554c' }} />

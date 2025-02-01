@@ -39,7 +39,7 @@ export default function GradientFlowChart({ gradientNorms, height = 200 }: Props
       </div>
 
       <ResponsiveContainer width="100%" height={height}>
-        <LineChart data={data}>
+        <LineChart data={data} accessibilityLayer>
           <CartesianGrid strokeDasharray="3 3" stroke="rgba(46,64,87,0.10)" />
           <XAxis
             dataKey="epoch"

@@ -92,11 +92,14 @@ export default function WeightHistogram({ weights, title, color = '#b8a56b', wid
 
   }, [weights, color, width, height, bins]);
 
+  const nearZero = weights.length ? weights.filter(w => Math.abs(w) < 0.01).length / weights.length : 0;
   return (
     <div>
       {title && <div className="caption mb-1 text-center">{title}</div>}
       <canvas
         ref={canvasRef}
+        role="img"
+        aria-label={`${title ?? 'Weight distribution'} histogram; ${(nearZero * 100).toFixed(0)}% of ${weights.length} weights near zero`}
         style={{ width: `${width}px`, height: `${height}px`, maxWidth: '100%' }}
         className="rounded-md border border-line"
       />

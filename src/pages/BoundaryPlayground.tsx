@@ -302,7 +302,7 @@ export default function BoundaryPlayground() {
               <div className="glass-card rounded-xl p-4">
                 <div className="text-xs font-medium text-dark-200 mb-2">Loss Curves</div>
                 <ResponsiveContainer width="100%" height={180}>
-                  <LineChart data={lossData}>
+                  <LineChart data={lossData} accessibilityLayer>
                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(46,64,87,0.10)" />
                     <XAxis dataKey="epoch" tick={{ fontSize: 10, fill: '#5a554c' }} />
                     <YAxis tick={{ fontSize: 10, fill: '#5a554c' }} />
@@ -316,7 +316,7 @@ export default function BoundaryPlayground() {
               <div className="glass-card rounded-xl p-4">
                 <div className="text-xs font-medium text-dark-200 mb-2">Accuracy</div>
                 <ResponsiveContainer width="100%" height={180}>
-                  <LineChart data={accData}>
+                  <LineChart data={accData} accessibilityLayer>
                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(46,64,87,0.10)" />
                     <XAxis dataKey="epoch" tick={{ fontSize: 10, fill: '#5a554c' }} />
                     <YAxis tick={{ fontSize: 10, fill: '#5a554c' }} domain={[0, 100]} />

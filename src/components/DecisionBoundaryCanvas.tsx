@@ -16,6 +16,7 @@ interface Props {
   showLegend?: boolean;
   numClasses?: number;
   confidence?: number[][];
+  ariaLabel?: string;
 }
 
 export default function DecisionBoundaryCanvas({
@@ -29,6 +30,7 @@ export default function DecisionBoundaryCanvas({
   showLegend = false,
   numClasses = 2,
   confidence,
+  ariaLabel,
 }: Props) {
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
 
@@ -189,6 +191,11 @@ export default function DecisionBoundaryCanvas({
       <div className="relative group">
         <canvas
           ref={canvasRef}
+          role="img"
+          aria-label={
+            ariaLabel ??
+            `${title ? title + ', ' : ''}decision boundary map with ${data.length} points across ${numClasses > 2 ? numClasses : 2} classes`
+          }
           style={{ width: `${width}px`, height: `${height}px`, maxWidth: '100%' }}
           className="rounded-md border border-line"
         />
