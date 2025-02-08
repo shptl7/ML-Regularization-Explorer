@@ -9,8 +9,24 @@ interface Props {
   bins?: number;
 }
 
-export default function WeightHistogram({ weights, title, color = '#b8a56b', width = 280, height = 140, bins = 30 }: Props) {
+export default function WeightHistogram({ weights, title, color = '#b8a56b', width: widthProp = 280, height: heightProp = 140, bins = 30 }: Props) {
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
+  const wrapRef = React.useRef<HTMLDivElement>(null);
+  const [containerW, setContainerW] = React.useState(0);
+
+  const width = containerW > 0 ? Math.round(containerW) : widthProp;
+  const height = Math.round(width * (heightProp / widthProp));
+
+  React.useEffect(() => {
+    const el = wrapRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(entries => {
+      const w = entries[0]?.contentRect.width;
+      if (w) setContainerW(w);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   React.useEffect(() => {
     const canvas = canvasRef.current;
@@ -94,13 +110,13 @@ export default function WeightHistogram({ weights, title, color = '#b8a56b', wid
 
   const nearZero = weights.length ? weights.filter(w => Math.abs(w) < 0.01).length / weights.length : 0;
   return (
-    <div>
+    <div ref={wrapRef}>
       {title && <div className="caption mb-1 text-center">{title}</div>}
       <canvas
         ref={canvasRef}
         role="img"
         aria-label={`${title ?? 'Weight distribution'} histogram; ${(nearZero * 100).toFixed(0)}% of ${weights.length} weights near zero`}
-        style={{ width: `${width}px`, height: `${height}px`, maxWidth: '100%' }}
+        style={{ width: '100%', height: `${height}px`, display: 'block' }}
         className="rounded-md border border-line"
       />
     </div>

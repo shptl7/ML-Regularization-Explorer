@@ -22,8 +22,8 @@ interface Props {
 export default function DecisionBoundaryCanvas({
   data,
   predictions,
-  width = 300,
-  height = 300,
+  width: widthProp = 300,
+  height: heightProp = 300,
   xRange = [-1.5, 1.5],
   yRange = [-1.5, 1.5],
   title,
@@ -33,6 +33,24 @@ export default function DecisionBoundaryCanvas({
   ariaLabel,
 }: Props) {
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
+  const wrapRef = React.useRef<HTMLDivElement>(null);
+  const settledRef = React.useRef(false);
+  const [containerW, setContainerW] = React.useState(0);
+
+  // Fill the available column width while keeping the caller's aspect ratio
+  const width = containerW > 0 ? Math.round(containerW) : widthProp;
+  const height = Math.round(width * (heightProp / widthProp));
+
+  React.useEffect(() => {
+    const el = wrapRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(entries => {
+      const w = entries[0]?.contentRect.width;
+      if (w) setContainerW(w);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   React.useEffect(() => {
     const canvas = canvasRef.current;
@@ -163,14 +181,17 @@ export default function DecisionBoundaryCanvas({
     ctx.fillText(yRange[1].toFixed(1), 3, 12);
     ctx.fillText(yRange[0].toFixed(1), 3, height - 5);
 
-    // Subtle "terrain settling" — fade the freshly drawn map in (skipped for reduced motion)
+    // Subtle "terrain settling" — fade in ONLY the first time a map appears, so rapid
+    // live-training / progressive updates redraw instantly instead of blinking.
+    const hasPred = !!(predictions && predictions.length > 0);
     if (
-      predictions && predictions.length > 0 &&
+      hasPred && !settledRef.current &&
       typeof canvas.animate === 'function' &&
       !window.matchMedia('(prefers-reduced-motion: reduce)').matches
     ) {
       canvas.animate([{ opacity: 0.55 }, { opacity: 1 }], { duration: 420, easing: 'ease-out' });
     }
+    settledRef.current = hasPred;
 
   }, [data, predictions, width, height, xRange, yRange, numClasses, confidence]);
 
@@ -188,7 +209,7 @@ export default function DecisionBoundaryCanvas({
       {title && (
         <div className="caption mb-1.5 text-center">{title}</div>
       )}
-      <div className="relative group">
+      <div className="relative group" ref={wrapRef}>
         <canvas
           ref={canvasRef}
           role="img"
@@ -196,7 +217,7 @@ export default function DecisionBoundaryCanvas({
             ariaLabel ??
             `${title ? title + ', ' : ''}decision boundary map with ${data.length} points across ${numClasses > 2 ? numClasses : 2} classes`
           }
-          style={{ width: `${width}px`, height: `${height}px`, maxWidth: '100%' }}
+          style={{ width: '100%', height: `${height}px`, display: 'block' }}
           className="rounded-md border border-line"
         />
         <button

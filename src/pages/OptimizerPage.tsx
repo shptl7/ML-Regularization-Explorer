@@ -284,7 +284,7 @@ export default function OptimizerPage() {
                     contentStyle={{ backgroundColor: '#ffffff', border: '1px solid #e2dccf', borderRadius: '6px', fontSize: '11px' }}
                     formatter={(value) => [Number(value).toFixed(5), 'LR']}
                   />
-                  <Line type="monotone" dataKey="lr" stroke="#2e4057" strokeWidth={2} dot={false} />
+                  <Line type="monotone" dataKey="lr" stroke="#2e4057" strokeWidth={2} dot={false} isAnimationActive={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -301,8 +301,8 @@ export default function OptimizerPage() {
                         <XAxis dataKey="epoch" tick={{ fontSize: 9, fill: '#5a554c' }} />
                         <YAxis tick={{ fontSize: 9, fill: '#5a554c' }} />
                         <Tooltip contentStyle={{ backgroundColor: '#ffffff', border: '1px solid #e2dccf', borderRadius: '6px', fontSize: '10px' }} />
-                        <Line type="monotone" dataKey="train" stroke="#7a9b76" strokeWidth={2} dot={false} name="Train" />
-                        <Line type="monotone" dataKey="val" stroke="#2e4057" strokeWidth={2} strokeDasharray="5 5" dot={false} name="Val" />
+                        <Line type="monotone" dataKey="train" stroke="#7a9b76" strokeWidth={2} dot={false} name="Train" isAnimationActive={false} />
+                        <Line type="monotone" dataKey="val" stroke="#2e4057" strokeWidth={2} strokeDasharray="5 5" dot={false} name="Val" isAnimationActive={false} />
                       </LineChart>
                     </ResponsiveContainer>
                   </div>

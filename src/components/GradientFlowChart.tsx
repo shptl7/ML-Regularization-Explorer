@@ -69,7 +69,7 @@ export default function GradientFlowChart({ gradientNorms, height = 200 }: Props
             strokeWidth={2}
             dot={false}
             name="Gradient Norm"
-          />
+          isAnimationActive={false} />
         </LineChart>
       </ResponsiveContainer>
 

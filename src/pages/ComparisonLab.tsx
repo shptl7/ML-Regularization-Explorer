@@ -603,7 +603,7 @@ export default function ComparisonLab() {
                           strokeWidth={2}
                           dot={false}
                           name={`${opt.name} (train)`}
-                        />
+                        isAnimationActive={false} />
                       );
                     })}
                   </LineChart>
@@ -634,7 +634,7 @@ export default function ComparisonLab() {
                           strokeDasharray="5 5"
                           dot={false}
                           name={`${opt.name} (val)`}
-                        />
+                        isAnimationActive={false} />
                       );
                     })}
                   </LineChart>
