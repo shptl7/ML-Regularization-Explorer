@@ -10,6 +10,25 @@ const SURFACE_CONFIGS: { id: SurfaceType; name: string; color: string; desc: str
   { id: 'elasticnet', name: 'Elastic Net', color: '#5e7e86', desc: 'Rounded diamond combines both penalties' },
 ];
 
+// Hypsometric tint: valleys green → sandy mid-slopes → terracotta ridges (like a relief map)
+const TERRAIN_STOPS: [number, [number, number, number]][] = [
+  [0.0, [122, 155, 118]], // #7a9b76 contour green
+  [0.5, [184, 165, 107]], // #b8a56b sand
+  [1.0, [196, 106, 74]],  // #c46a4a ridge terracotta
+];
+function terrainColor(val: number): [number, number, number] {
+  const v = Math.max(0, Math.min(1, val));
+  for (let i = 1; i < TERRAIN_STOPS.length; i++) {
+    const [t1, c1] = TERRAIN_STOPS[i];
+    if (v <= t1) {
+      const [t0, c0] = TERRAIN_STOPS[i - 1];
+      const f = (v - t0) / (t1 - t0 || 1);
+      return [0, 1, 2].map(k => Math.round(c0[k] + (c1[k] - c0[k]) * f)) as [number, number, number];
+    }
+  }
+  return TERRAIN_STOPS[TERRAIN_STOPS.length - 1][1];
+}
+
 function computeSurface(type: SurfaceType, lambda: number, resolution: number): { heights: number[][]; min: number; max: number } {
   const heights: number[][] = [];
   let min = Infinity, max = -Infinity;
@@ -55,10 +74,38 @@ export default function LossLandscape() {
   const [showContour, setShowContour] = React.useState(true);
   const [isDragging, setIsDragging] = React.useState(false);
   const [lastMouse, setLastMouse] = React.useState<{ x: number; y: number } | null>(null);
+  const [autoRotate, setAutoRotate] = React.useState(false);
+  const [surfW, setSurfW] = React.useState(600);
+  const [contW, setContW] = React.useState(300);
 
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
   const contourRef = React.useRef<HTMLCanvasElement>(null);
+  const surfWrapRef = React.useRef<HTMLDivElement>(null);
+  const contourWrapRef = React.useRef<HTMLDivElement>(null);
   const resolution = 50;
+
+  // Auto-rotate turntable (respects reduced-motion)
+  React.useEffect(() => {
+    if (!autoRotate) return;
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const id = window.setInterval(() => setRotationZ(z => (z + 1) % 360), 50);
+    return () => window.clearInterval(id);
+  }, [autoRotate]);
+
+  // Responsive canvas sizing — fill the available column width
+  React.useEffect(() => {
+    if (typeof ResizeObserver === 'undefined') return;
+    const obs: ResizeObserver[] = [];
+    if (surfWrapRef.current) {
+      const ro = new ResizeObserver(e => { const w = e[0]?.contentRect.width; if (w) setSurfW(Math.round(w)); });
+      ro.observe(surfWrapRef.current); obs.push(ro);
+    }
+    if (contourWrapRef.current) {
+      const ro = new ResizeObserver(e => { const w = e[0]?.contentRect.width; if (w) setContW(Math.round(w)); });
+      ro.observe(contourWrapRef.current); obs.push(ro);
+    }
+    return () => obs.forEach(o => o.disconnect());
+  }, [showContour]);
 
   const surface = React.useMemo(
     () => computeSurface(surfaceType, lambda, resolution),
@@ -92,7 +139,8 @@ export default function LossLandscape() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const w = 600, h = 450;
+    const w = surfW;
+    const h = Math.round(w * 0.75);
     const dpr = window.devicePixelRatio || 1;
     canvas.width = w * dpr;
     canvas.height = h * dpr;
@@ -107,7 +155,7 @@ export default function LossLandscape() {
     // Projection parameters
     const cx = w / 2;
     const cy = h / 2 + 30;
-    const scale = 6;
+    const scale = 6 * (w / 600);
     const radX = (rotationX * Math.PI) / 180;
     const radZ = (rotationZ * Math.PI) / 180;
 
@@ -159,29 +207,19 @@ export default function LossLandscape() {
     // Sort back-to-front
     quads.sort((a, b) => a.depth - b.depth);
 
-    const config = SURFACE_CONFIGS.find(c => c.id === surfaceType)!;
-    const baseColor = config.color;
-
-    // Parse base color
-    const r0 = parseInt(baseColor.slice(1, 3), 16);
-    const g0 = parseInt(baseColor.slice(3, 5), 16);
-    const b0 = parseInt(baseColor.slice(5, 7), 16);
-
     for (const quad of quads) {
-      const brightness = 0.3 + (1 - quad.val) * 0.7;
-      const r = Math.round(r0 * brightness);
-      const g = Math.round(g0 * brightness);
-      const b = Math.round(b0 * brightness);
-
+      const [tr, tg, tb] = terrainColor(quad.val);
+      // subtle relief shading: ridges a touch darker than valleys
+      const light = 0.78 + 0.22 * (1 - quad.val);
       ctx.beginPath();
       ctx.moveTo(quad.points[0][0], quad.points[0][1]);
       for (let i = 1; i < quad.points.length; i++) {
         ctx.lineTo(quad.points[i][0], quad.points[i][1]);
       }
       ctx.closePath();
-      ctx.fillStyle = `rgba(${r},${g},${b},0.85)`;
+      ctx.fillStyle = `rgba(${Math.round(tr * light)},${Math.round(tg * light)},${Math.round(tb * light)},0.92)`;
       ctx.fill();
-      ctx.strokeStyle = `rgba(${r},${g},${b},0.3)`;
+      ctx.strokeStyle = `rgba(${Math.round(tr * 0.65)},${Math.round(tg * 0.65)},${Math.round(tb * 0.65)},0.25)`;
       ctx.lineWidth = 0.5;
       ctx.stroke();
     }
@@ -207,7 +245,7 @@ export default function LossLandscape() {
     ctx.textAlign = 'left';
     ctx.fillText('Drag to rotate', 10, h - 10);
 
-  }, [surface, rotationX, rotationZ, surfaceType]);
+  }, [surface, rotationX, rotationZ, surfaceType, surfW]);
 
   // Draw contour plot
   React.useEffect(() => {
@@ -216,7 +254,8 @@ export default function LossLandscape() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const w = 300, h = 300;
+    const w = contW;
+    const h = contW;
     const dpr = window.devicePixelRatio || 1;
     canvas.width = w * dpr;
     canvas.height = h * dpr;
@@ -311,6 +350,39 @@ export default function LossLandscape() {
       ctx.setLineDash([]);
     }
 
+    // Mark the regularized solution (lowest point of the surface) and flag sparsity
+    {
+      let mxi = 0, myi = 0, mv = Infinity;
+      for (let yi = 0; yi < resolution; yi++) {
+        for (let xi = 0; xi < resolution; xi++) {
+          if (heights[yi][xi] < mv) { mv = heights[yi][xi]; mxi = xi; myi = yi; }
+        }
+      }
+      const sx = (mxi + 0.5) * cellW;
+      const sy = (myi + 0.5) * cellH;
+      const w1 = ((mxi / (resolution - 1)) - 0.5) * 2 * 3;
+      const w2 = ((myi / (resolution - 1)) - 0.5) * 2 * 3;
+      const sparse = surfaceType !== 'none' && (Math.abs(w1) < 0.35 || Math.abs(w2) < 0.35);
+
+      ctx.strokeStyle = 'rgba(230,90,42,0.5)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([2, 3]);
+      ctx.beginPath();
+      ctx.moveTo(sx, 0); ctx.lineTo(sx, h);
+      ctx.moveTo(0, sy); ctx.lineTo(w, sy);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#e65a2a';
+      ctx.beginPath(); ctx.arc(sx, sy, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+
+      ctx.fillStyle = 'rgba(35,32,28,0.85)';
+      ctx.font = '10px "IBM Plex Mono", monospace';
+      ctx.textAlign = sx > w - 78 ? 'right' : 'left';
+      ctx.fillText(`(${w1.toFixed(1)}, ${w2.toFixed(1)})${sparse ? ' · sparse' : ''}`, sx > w - 78 ? sx - 8 : sx + 8, Math.max(12, sy - 8));
+    }
+
     // Axes
     ctx.strokeStyle = 'rgba(35,32,28,0.1)';
     ctx.lineWidth = 0.5;
@@ -323,7 +395,7 @@ export default function LossLandscape() {
     ctx.fillText('w₁', w - 10, h / 2 - 5);
     ctx.fillText('w₂', w / 2 + 10, 12);
 
-  }, [surface, showContour, surfaceType, lambda]);
+  }, [surface, showContour, surfaceType, lambda, contW]);
 
   return (
     <div className="pt-16 min-h-screen px-4 pb-8">
@@ -357,15 +429,19 @@ export default function LossLandscape() {
           {/* 3D Surface */}
           <div className="lg:col-span-2 glass-card rounded-xl p-4">
             <div className="text-sm font-medium text-white mb-3">3D Loss Surface</div>
-            <canvas
-              ref={canvasRef}
-              style={{ width: '600px', height: '450px', maxWidth: '100%', cursor: isDragging ? 'grabbing' : 'grab' }}
-              className="rounded-lg mx-auto"
-              onMouseDown={handleMouseDown}
-              onMouseMove={handleMouseMove}
-              onMouseUp={handleMouseUp}
-              onMouseLeave={handleMouseUp}
-            />
+            <div ref={surfWrapRef}>
+              <canvas
+                ref={canvasRef}
+                role="img"
+                aria-label={`3D loss surface for ${SURFACE_CONFIGS.find(c => c.id === surfaceType)?.name}, shaded by elevation`}
+                style={{ width: '100%', height: `${Math.round(surfW * 0.75)}px`, display: 'block', cursor: isDragging ? 'grabbing' : 'grab' }}
+                className="rounded-lg"
+                onMouseDown={handleMouseDown}
+                onMouseMove={handleMouseMove}
+                onMouseUp={handleMouseUp}
+                onMouseLeave={handleMouseUp}
+              />
+            </div>
             <div className="mt-3 text-xs text-dark-300 text-center">
               {SURFACE_CONFIGS.find(c => c.id === surfaceType)?.desc}
             </div>
@@ -402,21 +478,35 @@ export default function LossLandscape() {
                   className="swiss-switch"
                 />
               </div>
+
+              <div className="flex items-center justify-between gap-3">
+                <span className="caption">Auto-rotate</span>
+                <button
+                  role="switch"
+                  aria-checked={autoRotate}
+                  aria-label="Auto-rotate the surface"
+                  onClick={() => setAutoRotate(v => !v)}
+                  className="swiss-switch"
+                />
+              </div>
             </div>
 
             {showContour && (
               <div className="glass-card rounded-xl p-4">
                 <div className="text-sm font-medium text-white mb-3">Contour Plot (Top-Down View)</div>
-                <canvas
-                  ref={contourRef}
-                  style={{ width: '300px', height: '300px', maxWidth: '100%' }}
-                  className="rounded-lg mx-auto"
-                />
-                {surfaceType !== 'none' && (
-                  <div className="mt-2 text-xs text-dark-300 text-center">
-                    Dashed line = constraint region
-                  </div>
-                )}
+                <div ref={contourWrapRef}>
+                  <canvas
+                    ref={contourRef}
+                    role="img"
+                    aria-label="Top-down loss contour with constraint region and the regularized solution"
+                    style={{ width: '100%', height: `${contW}px`, display: 'block' }}
+                    className="rounded-lg"
+                  />
+                </div>
+                <div className="mt-2 text-xs text-dark-300 text-center">
+                  <span style={{ color: '#e65a2a' }}>●</span> regularized solution
+                  {surfaceType !== 'none' ? ' · dashed = constraint region' : ''}
+                </div>
               </div>
             )}
 
